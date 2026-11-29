@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Second page · Feedback widget demo</title>
+        <style>
+            :root {
+                color-scheme: light dark;
+                --bg: #fafaf9;
+                --panel: #ffffff;
+                --fg: #1c1917;
+                --muted: #78716c;
+                --line: #e7e5e4;
+                --accent: #0f766e;
+            }
+
+            @media (prefers-color-scheme: dark) {
+                :root {
+                    --bg: #0c0a09;
+                    --panel: #1c1917;
+                    --fg: #f5f5f4;
+                    --muted: #a8a29e;
+                    --line: #292524;
+                    --accent: #5eead4;
+                }
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--fg);
+                font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+            }
+
+            header.bar {
+                position: sticky;
+                top: 0;
+                z-index: 10;
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                border-bottom: 1px solid var(--line);
+                background: var(--panel);
+                padding: 12px 24px;
+            }
+
+            header.bar strong {
+                font-size: 15px;
+            }
+
+            header.bar nav {
+                display: flex;
+                gap: 16px;
+                margin-left: auto;
+                font-size: 14px;
+            }
+
+            a {
+                color: var(--accent);
+            }
+
+            main {
+                display: grid;
+                gap: 24px;
+                max-width: 960px;
+                margin: 0 auto;
+                padding: 32px 24px 160px;
+            }
+
+            section {
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                background: var(--panel);
+                padding: 20px 24px;
+            }
+
+            h1 {
+                margin: 0 0 4px;
+                font-size: 24px;
+                letter-spacing: -0.01em;
+            }
+
+            h2 {
+                margin: 0 0 12px;
+                font-size: 16px;
+            }
+
+            p {
+                margin: 0 0 12px;
+                color: var(--muted);
+            }
+
+            code {
+                border-radius: 4px;
+                background: var(--bg);
+                padding: 1px 5px;
+                font: 13px ui-monospace, SFMono-Regular, Menlo, monospace;
+            }
+
+            dl {
+                display: grid;
+                grid-template-columns: max-content 1fr;
+                gap: 6px 16px;
+                margin: 0;
+                font-size: 14px;
+            }
+
+            dt {
+                color: var(--muted);
+            }
+
+            dd {
+                min-width: 0;
+                margin: 0;
+                overflow-wrap: anywhere;
+            }
+
+            .row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            button,
+            .button {
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                background: var(--panel);
+                color: var(--fg);
+                padding: 7px 14px;
+                font: inherit;
+                cursor: pointer;
+            }
+
+            button.primary {
+                border-color: transparent;
+                background: var(--accent);
+                color: var(--bg);
+            }
+
+            button.danger {
+                border-color: transparent;
+                background: #b91c1c;
+                color: #ffffff;
+            }
+
+            form.grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+                gap: 12px;
+            }
+
+            label {
+                display: grid;
+                gap: 4px;
+                color: var(--muted);
+                font-size: 13px;
+            }
+
+            input,
+            select,
+            textarea {
+                width: 100%;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                background: var(--bg);
+                color: var(--fg);
+                padding: 8px 10px;
+                font: inherit;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 14px;
+            }
+
+            th,
+            td {
+                border-bottom: 1px solid var(--line);
+                padding: 9px 8px;
+                text-align: left;
+            }
+
+            th {
+                color: var(--muted);
+                font-weight: 500;
+            }
+
+            .badge {
+                border-radius: 9999px;
+                background: var(--bg);
+                padding: 2px 9px;
+                font-size: 12px;
+            }
+
+            dialog {
+                width: min(440px, calc(100vw - 32px));
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                background: var(--panel);
+                color: var(--fg);
+                padding: 24px;
+            }
+
+            dialog::backdrop {
+                background: rgb(0 0 0 / 0.5);
+            }
+
+            #log {
+                min-height: 44px;
+                max-height: 220px;
+                margin: 0;
+                overflow: auto;
+                border-radius: 8px;
+                background: var(--bg);
+                padding: 10px 12px;
+                font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+                white-space: pre-wrap;
+            }
+
+            .warning {
+                border-color: #f59e0b;
+            }
+        </style>
+    </head>
+    <body>
+        <header class="bar">
+            <strong>Acme Console</strong>
+            <span class="badge" id="who"></span>
+            <nav>
+                <a href="#servers">Servers</a>
+                <a href="#settings">Settings</a>
+                <a href="#log-section">Log</a>
+                <a href="index.html" data-keep-query>First page</a>
+            </nav>
+        </header>
+
+        <main>
+            <section id="setup">
+                <h1>Second page</h1>
+                <p>
+                    A different page of the same app. Feedback you started on the first page is still here: the
+                    bar is back with the spots you pointed at there. Point at something on this page to add another.
+                </p>
+                <dl id="config"></dl>
+            </section>
+
+            <section>
+                <h2>Signed-in user</h2>
+                <p>The widget only shows for a signed-in user. Sign out and it goes away.</p>
+                <div class="row">
+                    <button type="button" class="primary" id="sign-in">Sign in</button>
+                    <button type="button" id="sign-out">Sign out</button>
+                    <button type="button" id="open">Open feedback from code</button>
+                </div>
+            </section>
+
+            <section>
+                <h2>Actions</h2>
+                <div class="row">
+                    <button type="button" class="primary" data-testid="deploy">Deploy now</button>
+                    <button type="button">Restart workers</button>
+                    <button type="button" aria-label="Refresh the list">↻</button>
+                    <button type="button" class="danger">Delete environment</button>
+                    <button type="button" id="open-dialog">Open a modal dialog</button>
+                </div>
+            </section>
+
+            <section id="settings">
+                <h2>Settings</h2>
+                <form class="grid" onsubmit="return false">
+                    <label>
+                        Name
+                        <input name="name" placeholder="Production" />
+                    </label>
+                    <label>
+                        Region
+                        <select name="region">
+                            <option>Falkenstein</option>
+                            <option>Helsinki</option>
+                            <option>Nuremberg</option>
+                        </select>
+                    </label>
+                    <label>
+                        PHP version
+                        <select name="php">
+                            <option>8.5</option>
+                            <option>8.4</option>
+                        </select>
+                    </label>
+                    <label>
+                        Notes
+                        <textarea name="notes" rows="2" placeholder="Anything the team should know"></textarea>
+                    </label>
+                </form>
+            </section>
+
+            <section id="servers">
+                <h2>Servers</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Region</th>
+                            <th>Load</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>web-1</td>
+                            <td>Falkenstein</td>
+                            <td>0.42</td>
+                            <td><span class="badge">Healthy</span></td>
+                        </tr>
+                        <tr>
+                            <td>web-2</td>
+                            <td>Falkenstein</td>
+                            <td>0.38</td>
+                            <td><span class="badge">Healthy</span></td>
+                        </tr>
+                        <tr>
+                            <td>queue-1</td>
+                            <td>Helsinki</td>
+                            <td>1.87</td>
+                            <td><span class="badge">Busy</span></td>
+                        </tr>
+                        <tr>
+                            <td>db-1</td>
+                            <td>Nuremberg</td>
+                            <td>0.12</td>
+                            <td><span class="badge">Healthy</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="log-section">
+                <h2>What the widget reported</h2>
+                <pre id="log">Nothing yet.</pre>
+            </section>
+        </main>
+
+        <dialog id="dialog">
+            <h2>Rename the environment</h2>
+            <p>This is a modal dialog in the top layer. The widget moves into it, so you can point at what is in here.</p>
+            <label>
+                New name
+                <input placeholder="staging" />
+            </label>
+            <div class="row" style="margin-top: 16px">
+                <button type="button" class="primary">Rename</button>
+                <button type="button" id="close-dialog">Close</button>
+            </div>
+        </dialog>
+
+        <script src="../dist/feedback.global.js"></script>
+        <script>
+            const query = new URLSearchParams(location.search);
+            const key = query.get('key') ?? '';
+            const endpoint = query.get('endpoint') ?? '';
+            const user = {
+                identifier: query.get('user') ?? 'jane@example.com',
+                label: query.has('user') ? query.get('label') : (query.get('label') ?? 'Jane Doe'),
+            };
+            const log = document.getElementById('log');
+            const who = document.getElementById('who');
+            const config = document.getElementById('config');
+
+            const report = (name, value) => {
+                const line = `${new Date().toLocaleTimeString()}  ${name}  ${JSON.stringify(value)}`;
+
+                log.textContent = log.textContent === 'Nothing yet.' ? line : `${line}\n${log.textContent}`;
+            };
+
+            const describe = (rows) => {
+                config.replaceChildren(
+                    ...rows.flatMap(([term, value]) => {
+                        const dt = document.createElement('dt');
+                        const dd = document.createElement('dd');
+
+                        dt.textContent = term;
+                        dd.textContent = value;
+
+                        return [dt, dd];
+                    }),
+                );
+            };
+
+            const signedIn = (current) => {
+                who.textContent = current ? `Signed in as ${current.label ?? current.identifier}` : 'Signed out';
+            };
+
+            describe([
+                ['Key', key || 'missing: add ?key=… to the address'],
+                ['Endpoint', endpoint || 'the default of the package'],
+                ['Origin', location.origin],
+                ['User', `${user.identifier}${user.label ? ` (${user.label})` : ''}`],
+            ]);
+
+            if (key === '') {
+                document.getElementById('setup').classList.add('warning');
+            }
+
+            document.querySelectorAll('[data-keep-query]').forEach((link) => {
+                link.href = `${link.getAttribute('href')}${location.search}`;
+            });
+
+            const feedback = RocketeersFeedback.init({
+                key: key || 'missing-key',
+                user,
+                endpoint: endpoint || undefined,
+                locale: query.get('locale') ?? undefined,
+                theme: query.get('theme') ?? undefined,
+                accent: query.get('accent') ?? undefined,
+                screenshot: query.get('screenshot') !== '0',
+                onSubmitted: (result) => report('submitted', result),
+                onError: (error) =>
+                    report('error', {
+                        kind: error.kind,
+                        status: error.status,
+                        message: error.message,
+                        errors: error.errors,
+                    }),
+            });
+
+            signedIn(user);
+
+            document.getElementById('sign-in').addEventListener('click', () => {
+                feedback.setUser(user);
+                signedIn(user);
+            });
+            document.getElementById('sign-out').addEventListener('click', () => {
+                feedback.setUser(null);
+                signedIn(null);
+            });
+            document.getElementById('open').addEventListener('click', () => feedback.open());
+            document.getElementById('open-dialog').addEventListener('click', () => document.getElementById('dialog').showModal());
+            document.getElementById('close-dialog').addEventListener('click', () => document.getElementById('dialog').close());
+        </script>
+    </body>
+</html>
