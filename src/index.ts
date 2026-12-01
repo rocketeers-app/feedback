@@ -7,6 +7,8 @@ export type { CornerOffset } from './corner.js';
 export { FeedbackError, type FeedbackErrorKind } from './errors.js';
 export type { Locale, Messages } from './messages.js';
 export type {
+    FeedbackAppearance,
+    FeedbackColors,
     FeedbackInstance,
     FeedbackOptions,
     FeedbackResult,
@@ -48,7 +50,8 @@ export function init(options: FeedbackOptions): FeedbackInstance {
         endpoint: options.endpoint?.trim() || DEFAULT_ENDPOINT,
         messages: messagesFor(options.locale, options.messages),
         theme: options.theme ?? 'auto',
-        accent: options.accent?.trim() || DEFAULT_ACCENT,
+        accent: options.appearance?.accent?.trim() || options.accent?.trim() || DEFAULT_ACCENT,
+        appearance: options.appearance ?? null,
         position: options.position ?? null,
         screenshot: options.screenshot ?? true,
         video: options.video ?? true,

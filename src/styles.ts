@@ -37,6 +37,7 @@ export const STYLES: string = `
     --font: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     --pin: 22px;
+    --round: 1;
 
     color: var(--ink);
     font: 400 14px/1.45 var(--font);
@@ -149,7 +150,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 
 .mark {
     position: fixed;
-    border-radius: 4px;
+    border-radius: calc(4px * var(--round));
     outline: 2px solid var(--accent);
     outline-offset: 2px;
     background: var(--accent-wash);
@@ -184,7 +185,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     max-width: 320px;
     overflow: hidden;
     padding: 4px 8px;
-    border-radius: 6px;
+    border-radius: calc(6px * var(--round));
     background: var(--accent);
     color: var(--accent-ink);
     font: 500 12px/1.3 var(--font);
@@ -205,7 +206,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     gap: 6px;
     min-height: 32px;
     padding: 0 12px;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--round));
     font: 500 13px/1 var(--font);
     white-space: nowrap;
     transition: background-color 0.12s, color 0.12s, box-shadow 0.12s;
@@ -262,7 +263,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     width: 32px;
     height: 32px;
     flex: none;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--round));
     color: var(--ink-2);
 }
 
@@ -279,7 +280,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     resize: none;
     padding: 9px 11px;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: calc(8px * var(--round));
     background: var(--surface);
     color: var(--ink);
     font: 400 14px/1.45 var(--font);
@@ -309,7 +310,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     gap: 8px;
     width: 34px;
     padding: 12px 0;
-    border-radius: 10px 0 0 10px;
+    border-radius: calc(10px * var(--round)) 0 0 calc(10px * var(--round));
     background: var(--surface);
     color: var(--ink);
     box-shadow: inset 0 0 0 1px var(--line), var(--shadow-low);
@@ -324,7 +325,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 }
 
 .launcher.floating {
-    border-radius: 10px;
+    border-radius: calc(10px * var(--round));
 }
 
 .launcher.dragging {
@@ -369,7 +370,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     margin: 0;
     max-width: 100%;
     padding: 7px 12px;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--round));
     background: var(--surface);
     color: var(--ink);
     box-shadow: inset 0 0 0 1px var(--line), var(--shadow-low);
@@ -388,7 +389,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     gap: 4px;
     max-width: 100%;
     padding: 6px;
-    border-radius: 14px;
+    border-radius: calc(14px * var(--round));
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
     pointer-events: auto;
@@ -409,7 +410,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     gap: 7px;
     height: 40px;
     padding: 0 12px;
-    border-radius: 9px;
+    border-radius: calc(9px * var(--round));
     color: var(--ink);
     font: 500 13px/1 var(--font);
     white-space: nowrap;
@@ -447,7 +448,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     flex: none;
     width: 52px;
     height: 36px;
-    border-radius: 7px;
+    border-radius: calc(7px * var(--round));
     background: var(--raised);
     box-shadow: inset 0 0 0 1px var(--line);
     overflow: visible;
@@ -456,7 +457,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 .thumb-image {
     position: absolute;
     inset: 0;
-    border-radius: 7px;
+    border-radius: calc(7px * var(--round));
     background-repeat: no-repeat;
     background-color: var(--raised);
 }
@@ -499,7 +500,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 .bar-send {
     height: 40px;
     padding: 0 14px;
-    border-radius: 9px;
+    border-radius: calc(9px * var(--round));
     font-size: 13px;
 }
 
@@ -510,7 +511,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     min-width: 20px;
     height: 20px;
     padding: 0 6px;
-    border-radius: 10px;
+    border-radius: calc(10px * var(--round));
     background: color-mix(in srgb, var(--accent-ink) 22%, transparent);
     font: 600 12px/1 var(--font);
     font-variant-numeric: tabular-nums;
@@ -552,7 +553,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     width: 320px;
     max-width: calc(100vw - 24px);
     padding: 12px;
-    border-radius: 12px;
+    border-radius: calc(12px * var(--round));
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
     pointer-events: auto;
@@ -592,7 +593,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     flex-direction: column;
     width: 400px;
     max-width: calc(100vw - 24px);
-    border-radius: 16px;
+    border-radius: calc(16px * var(--round));
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
     pointer-events: auto;
@@ -680,7 +681,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     width: 100%;
     height: 136px;
     margin-bottom: 10px;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--round));
     background-color: var(--raised);
     background-repeat: no-repeat;
     box-shadow: inset 0 0 0 1px var(--line);
@@ -708,7 +709,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     width: 64px;
     height: 44px;
     flex: none;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--round));
     background: var(--ink);
     color: var(--surface);
 }
@@ -768,7 +769,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 .panel-error {
     margin: 0 0 10px;
     padding: 8px 10px;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--round));
     background: var(--danger-wash);
     color: var(--danger);
     font-size: 13px;
@@ -789,7 +790,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 .progress {
     height: 4px;
     margin: 0 0 12px;
-    border-radius: 2px;
+    border-radius: calc(2px * var(--round));
     background: var(--raised);
     overflow: hidden;
 }
@@ -855,7 +856,7 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     align-items: flex-start;
     gap: 10px;
     padding: 10px 14px;
-    border-radius: 10px;
+    border-radius: calc(10px * var(--round));
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
     font-size: 13px;

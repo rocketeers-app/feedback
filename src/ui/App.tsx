@@ -14,7 +14,6 @@ export interface AppProps {
     c: Controller;
     m: Messages;
     theme: FeedbackTheme;
-    accent: string;
     previews: Previews;
     place: LauncherPlace;
     launcher: Ref<HTMLButtonElement>;
@@ -22,12 +21,12 @@ export interface AppProps {
 }
 
 /** Everything the widget shows, from the state of the session: one control at a time on the edge or at the bottom. */
-export function App({ c, m, theme, accent, previews, place, launcher, onOpen }: AppProps) {
+export function App({ c, m, theme, previews, place, launcher, onOpen }: AppProps) {
     const words = wordsOf(m);
     const open = c.open || c.isRecording;
 
     return (
-        <div class="root" data-theme={theme} style={{ '--accent': accent }}>
+        <div class="root" data-theme={theme}>
             <Launcher m={m} count={c.count} hidden={open} place={place} launcher={launcher} onOpen={onOpen} />
             {open && !c.isRecording ? <Marks c={c} words={words} /> : null}
             {open && !c.isRecording ? <NoteBubble c={c} m={m} words={words} /> : null}

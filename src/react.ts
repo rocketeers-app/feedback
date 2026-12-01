@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { init, type FeedbackInstance, type FeedbackOptions, type FeedbackUser } from './index.js';
 
 export type {
+    FeedbackAppearance,
+    FeedbackColors,
     FeedbackError,
     FeedbackInstance,
     FeedbackOptions,
@@ -24,6 +26,7 @@ export function Feedback({ publicKey, user, ...options }: FeedbackProps): null {
     const instance = useRef<FeedbackInstance | null>(null);
     const latest = useRef({ user, options });
     const messages = JSON.stringify(options.messages ?? null);
+    const appearance = JSON.stringify(options.appearance ?? null);
 
     latest.current = { user, options };
 
@@ -54,6 +57,7 @@ export function Feedback({ publicKey, user, ...options }: FeedbackProps): null {
         options.position?.right,
         options.position?.bottom,
         messages,
+        appearance,
     ]);
 
     useEffect(() => {

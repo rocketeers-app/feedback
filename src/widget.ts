@@ -7,8 +7,9 @@ import { Host } from './host.js';
 import type { Messages } from './messages.js';
 import { onNavigate } from './navigation.js';
 import { Picker } from './picker.js';
+import { appearanceCss } from './appearance.js';
 import { STYLES } from './styles.js';
-import type { FeedbackResult, FeedbackTheme, FeedbackUser } from './types.js';
+import type { FeedbackAppearance, FeedbackResult, FeedbackTheme, FeedbackUser } from './types.js';
 import { App } from './ui/App.js';
 import type { LauncherPlace } from './ui/Launcher.js';
 import { Previews } from './ui/previews.js';
@@ -20,6 +21,7 @@ export interface WidgetOptions {
     messages: Messages;
     theme: FeedbackTheme;
     accent: string;
+    appearance: FeedbackAppearance | null;
     position: CornerOffset | null;
     screenshot: boolean;
     video: boolean;
@@ -72,7 +74,7 @@ export class Widget {
     private frame = 0;
 
     constructor(private readonly options: WidgetOptions) {
-        this.host = new Host(STYLES, this.key);
+        this.host = new Host(STYLES + appearanceCss(options.accent, options.appearance), this.key);
         this.controller = new Controller(options, this.host.element);
         this.picker = new Picker({
             isOurs: (target) => this.host.isOurs(target),
@@ -212,7 +214,6 @@ export class Widget {
                 c,
                 m: this.options.messages,
                 theme: this.options.theme,
-                accent: this.options.accent,
                 previews: this.previews,
                 place: this.place,
                 launcher: this.launcher,

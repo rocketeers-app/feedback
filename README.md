@@ -111,6 +111,7 @@ Serve it from your own app and start the widget from the `RocketeersFeedback` gl
 | `messages` | `Partial<Messages>` | | Your own wording for any of the texts. Placeholders such as `{count}`, `{max}`, `{number}`, `{name}`, `{minutes}` and `{percent}` are filled in. |
 | `theme` | `'auto' \| 'light' \| 'dark'` | `'auto'` | `auto` follows the colour scheme of the system. |
 | `accent` | `string` | `#c2185b` | Any CSS colour, used for the numbered pins, the outlines on the page and in the screenshots, and the main buttons. |
+| `appearance` | `FeedbackAppearance` | | The look of the widget in your app: colours, font and roundness. See [Appearance](#appearance). |
 | `position` | `{ right, bottom }` | right edge, 40% up | Where the tab starts, in pixels from the bottom right corner. Users can drag it, and the browser remembers where they left it. |
 | `screenshot` | `boolean` | `true` | Whether a screenshot of the page is sent along. |
 | `video` | `boolean` | `true` | Whether a user can record a video of the tab. Only offered where the browser can. |
@@ -122,6 +123,52 @@ A `FeedbackError` has a `kind` (`validation`, `forbidden`, `not_found`, `conflic
 `server` or `network`), the HTTP `status` when there was an answer, the validation `errors` by field, and
 `first()` for the first of those. The user is told what happened either way, in the panel with a
 way to try again, or in a short notice when the panel is closed.
+
+## Appearance
+
+Out of the box the widget is quiet and neutral. With `appearance` it takes the colours, the font and the roundness
+of the app it sits in:
+
+```ts
+init({
+    key: 'the public feedback key of your environment',
+    user,
+    appearance: {
+        accent: '#0f766e',
+        accentInk: '#ffffff',
+        surface: '#fffdf8',
+        raised: '#f4efe6',
+        ink: '#1c1917',
+        muted: '#78716c',
+        line: '#e7e0d4',
+        font: "'Inter', system-ui, sans-serif",
+        radius: 4,
+        dark: {
+            accent: '#2dd4bf',
+            accentInk: '#042f2e',
+            surface: '#1c1917',
+        },
+    },
+});
+```
+
+| Key | Default | |
+| --- | --- | --- |
+| `accent` | `#c2185b` | The numbered pins, the outlines on the page and in the screenshots, and the main buttons. The same as the `accent` option, which it replaces when both are given. |
+| `accentInk` | `#ffffff` | Text and icons on the accent colour. Change it when your accent is a light colour. |
+| `surface` | `#ffffff` | The background of the bar, the panel, the note and the tab. |
+| `raised` | `#f5f5f7` | The background of fields, hovered buttons and pictures inside those. |
+| `ink` | `#1d1e23` | Text. |
+| `muted` | `#5f6270` | Secondary text and icons. |
+| `line` | `#e2e3e8` | Borders and dividers. |
+| `font` | the system font | A CSS `font-family`. The widget does not load fonts: name one your page already loads. |
+| `radius` | `8` | The corner radius of buttons and fields in pixels, from `0` to `24`. Larger surfaces scale along; the pins keep their shape. |
+| `dark` | | The same colours for the dark theme. |
+
+The colours at the top are for the light theme and those under `dark` for the dark one. A theme you name no
+colours for keeps the widget's own, so set `theme: 'light'` when your app has no dark mode. Every colour is
+any CSS colour; one the browser does not understand is ignored. The outlines in the screenshots always use the
+light accent.
 
 ## Using it
 
