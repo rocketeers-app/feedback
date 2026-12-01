@@ -42,6 +42,25 @@ const badgeOn = (element: Element, number: number, accent: string): HTMLElement 
     return document.body.appendChild(badge);
 };
 
+const XML_NAME = /^[A-Za-z_][\w.-]*$/;
+
+/**
+ * Takes the attributes off a copied node that XML cannot carry, such as `wire:navigate`, `x-on:click` and `@click`.
+ * The copy of the page is drawn as an SVG image, and one such name makes the whole image come out empty. They only
+ * mean something to scripts, which do not run in the image, so the picture is the same without them.
+ */
+export function dropUnnameable(node: Node): void {
+    if (!(node instanceof Element)) {
+        return;
+    }
+
+    for (const attribute of Array.from(node.attributes)) {
+        if (attribute.namespaceURI === null && !XML_NAME.test(attribute.name)) {
+            node.removeAttribute(attribute.name);
+        }
+    }
+}
+
 /**
  * An image of the whole page with the elements outlined, and numbered when there are several, without the widget
  * itself. Null when the page could not be drawn, so feedback is never held back by a screenshot.
@@ -93,6 +112,7 @@ export async function screenshotOf(
                     : Math.min(window.devicePixelRatio || 1, 2),
             backgroundColor: pageBackground(),
             filter: (node) => node !== host,
+            onCloneEachNode: dropUnnameable,
         });
 
         return blob ? new File([blob], 'page.jpg', { type: 'image/jpeg' }) : null;
