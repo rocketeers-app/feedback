@@ -63,7 +63,7 @@ describe('draftStore', () => {
             'pk:jane',
             draft({
                 captures: [capture('one', shot), capture('two')],
-                video: { blob: video, type: 'video/webm', duration: 12 },
+                video: { blob: video, type: 'video/webm', duration: 12, note: 'Watch the total.' },
             }),
         );
 
@@ -76,7 +76,7 @@ describe('draftStore', () => {
         ]);
         expect(loaded?.captures[0]?.screenshot).toBe(shot);
         expect(loaded?.captures[1]?.screenshot).toBeNull();
-        expect(loaded?.video).toEqual({ blob: video, type: 'video/webm', duration: 12 });
+        expect(loaded?.video).toEqual({ blob: video, type: 'video/webm', duration: 12, note: 'Watch the total.' });
         expect(loaded?.updatedAt).toBe(time.now());
         expect(await store.load('pk:joe')).toBeNull();
     });
@@ -122,6 +122,23 @@ describe('draftStore', () => {
         expect(loaded?.captures[0]).toMatchObject({ id: 'old', note: '', kind: null, name: 'Save', focus: null, thumb: null });
     });
 
+    it('gives a video kept before it could have a note an empty one', async () => {
+        const backend = memoryBackend();
+        const store = draftStore(backend);
+        const video = new Blob(['webm'], { type: 'video/webm' });
+
+        await backend.putMeta({
+            id: 'pk:jane',
+            description: '',
+            captures: [],
+            video: { type: 'video/webm', duration: 8 },
+            updatedAt: Date.now(),
+        });
+        await backend.putFile({ draft: 'pk:jane', name: 'video', blob: video, at: Date.now() });
+
+        expect((await store.load('pk:jane'))?.video).toEqual({ blob: video, type: 'video/webm', duration: 8, note: '' });
+    });
+
     it('writes a file only when it changed, so typing does not rewrite the screenshots', async () => {
         const { backend, puts, deletes } = watched();
         const store = draftStore(backend);
@@ -165,7 +182,7 @@ describe('draftStore', () => {
             'pk:jane',
             draft({
                 captures: [capture('one', new Blob(['1'])), capture('two', new Blob(['2']))],
-                video: { blob: new Blob(['v']), type: 'video/webm', duration: 3 },
+                video: { blob: new Blob(['v']), type: 'video/webm', duration: 3, note: '' },
             }),
         );
         await store.save('pk:jane', draft({ captures: [capture('two', new Blob(['2']))] }));

@@ -125,6 +125,18 @@ const created = (status = 'new'): Response => json(201, { data: { id: 'fb_1', st
 
 const launcher = (): HTMLButtonElement | null => shadow().querySelector('.launcher');
 
+const texts = (selector: string): (string | null)[] =>
+    Array.from(panel()?.querySelectorAll(selector) ?? []).map((element) => element.textContent);
+
+const stepOf = (): string | null | undefined => panel()?.querySelector('.wizard-count')?.textContent;
+
+/** Goes through the steps of the wizard up to the last one, where it sends. */
+const toSend = (): void => {
+    for (let step = 0; step < 20 && !button('Send'); step += 1) {
+        press('Next');
+    }
+};
+
 beforeEach(() => {
     localStorage.removeItem(STORAGE_KEY);
     sessionStorage.clear();
@@ -406,22 +418,38 @@ describe('a session', () => {
     });
 });
 
-describe('the panel', () => {
-    it('shows every spot in order with what was said, to change it there', () => {
+describe('the wizard', () => {
+    it('goes through every spot in order, one step at a time, and ends with sending', () => {
         start().open();
         clickOn(page('#save'));
         write(field('What you say about spot 1'), 'First.');
         clickOn(page('#docs'));
         press('Review and send');
 
-        const spots = Array.from(panel()?.querySelectorAll('.spot-name') ?? []).map((name) => name.textContent);
-
-        expect(spots).toEqual(['Button “Save”', 'Link “Docs”']);
+        expect(stepOf()).toBe('Step 1 of 3');
+        expect(texts('.spot-name')).toEqual(['Button “Save”']);
+        expect(shadow().activeElement).toBe(field('What you say about spot 1'));
         expect(button('Point')?.getAttribute('aria-pressed')).toBe('false');
+        expect(button('Back')).toBeNull();
+        expect(button('Send')).toBeNull();
+
+        press('Next');
+        expect(stepOf()).toBe('Step 2 of 3');
+        expect(texts('.spot-name')).toEqual(['Link “Docs”']);
+        expect(shadow().activeElement).toBe(field('What you say about spot 2'));
 
         write(field('What you say about spot 2'), 'Second.');
+        press('Next');
+        expect(stepOf()).toBe('Step 3 of 3');
+        expect(button('Next')).toBeNull();
+        expect(button('Send')).not.toBeNull();
+        expect(shadow().activeElement).toBe(field('Overall remark'));
+        expect(texts('.overview-name')).toEqual(['Button “Save”', 'Link “Docs”']);
+        expect(texts('.overview-note')).toEqual(['First.', 'Second.']);
+
+        press('Back');
+        expect(stepOf()).toBe('Step 2 of 3');
         expect(field('What you say about spot 2').value).toBe('Second.');
-        expect(field('Overall remark')).not.toBeNull();
     });
 
     it('opens at the spot that was chosen in the bar', () => {
@@ -430,6 +458,21 @@ describe('the panel', () => {
         clickOn(page('#docs'));
         press('Review spot 2');
 
+        expect(stepOf()).toBe('Step 2 of 3');
+        expect(shadow().activeElement).toBe(field('What you say about spot 2'));
+    });
+
+    it('goes back to a step from the overview, which says where nothing was said', () => {
+        start().open();
+        clickOn(page('#save'));
+        clickOn(page('#docs'));
+        press('Review and send');
+        toSend();
+
+        expect(texts('.overview-note')).toEqual(['No note', 'No note']);
+
+        press('Go to Link “Docs”');
+        expect(stepOf()).toBe('Step 2 of 3');
         expect(shadow().activeElement).toBe(field('What you say about spot 2'));
     });
 
@@ -437,48 +480,72 @@ describe('the panel', () => {
         start().open();
         clickOn(page('#save'));
         press('Review and send');
+        toSend();
         press('Say something about this whole page');
 
-        expect(Array.from(panel()?.querySelectorAll('.spot-name') ?? []).map((name) => name.textContent)).toEqual([
-            'Button “Save”',
-            'This page',
-        ]);
+        expect(stepOf()).toBe('Step 2 of 3');
+        expect(texts('.spot-name')).toEqual(['This page']);
         expect(shadow().activeElement).toBe(field('What you say about spot 2'));
+    });
+
+    it('goes on to what takes its place when the spot it is on is removed', () => {
+        start().open();
+        clickOn(page('#save'));
+        clickOn(page('#docs'));
+        press('Review and send');
+        press('Remove spot 1');
+
+        expect(stepOf()).toBe('Step 1 of 2');
+        expect(texts('.spot-name')).toEqual(['Link “Docs”']);
+        expect(shadow().activeElement).toBe(field('What you say about spot 1'));
+
+        press('Remove spot 1');
+        expect(panel()?.textContent).toContain('Nothing collected yet.');
+        expect(button('Send')).toBeNull();
+        expect(button('Next')).toBeNull();
     });
 
     it('asks for words before sending, and shows where to write them', () => {
         start().open();
         clickOn(page('#save'));
         press('Review and send');
+        toSend();
 
         const send = button('Send');
 
         expect(send?.getAttribute('aria-disabled')).toBe('true');
         expect(shadow().getElementById(send?.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
-            'Write what you mean at a spot or in the overall remark.',
+            'Write what you mean at a spot, with the recording or in the overall remark.',
         );
 
+        shadow().querySelector<HTMLElement>('[data-first]')?.focus();
         send?.click();
-        expect(shadow().activeElement).toBe(field('What you say about spot 1'));
+        expect(shadow().activeElement).toBe(field('Overall remark'));
 
         write(field('Overall remark'), 'All of it.');
         expect(button('Send')?.getAttribute('aria-disabled')).toBe('false');
     });
 
-    it('shows nothing to send once the last spot is gone', () => {
+    it('goes on with Ctrl+Enter, from the note beside a spot to the wizard and from step to step', () => {
         start().open();
         clickOn(page('#save'));
-        press('Review and send');
-        press('Remove spot 1');
+        write(field('What you say about spot 1'), 'Red.');
 
-        expect(panel()?.textContent).toContain('Nothing collected yet.');
-        expect(button('Send')).toBeNull();
+        expect(key('Enter', field('What you say about spot 1'), { ctrlKey: true }).defaultPrevented).toBe(true);
+        expect(bubble()).toBeNull();
+        expect(stepOf()).toBe('Step 1 of 2');
+        expect(shadow().activeElement).toBe(field('What you say about spot 1'));
+
+        key('Enter', field('What you say about spot 1'), { metaKey: true });
+        expect(stepOf()).toBe('Step 2 of 2');
+        expect(shadow().activeElement).toBe(field('Overall remark'));
     });
 
     it('discards one spot without asking, and asks before discarding more', () => {
         start().open();
         clickOn(page('#save'));
         press('Review and send');
+        toSend();
         press('Discard all');
 
         expect(role('toolbar')).toBeNull();
@@ -488,6 +555,7 @@ describe('the panel', () => {
         clickOn(page('#save'));
         clickOn(page('#docs'));
         press('Review and send');
+        toSend();
         press('Discard all');
 
         expect(role('alertdialog')?.textContent).toContain('Discard all of this feedback?');
@@ -509,7 +577,7 @@ describe('the panel', () => {
         start().open();
         clickOn(page('#save'));
         press('Review and send');
-        key('Escape', field('Overall remark'));
+        key('Escape', field('What you say about spot 1'));
 
         expect(panel()).toBeNull();
         expect(role('toolbar')).not.toBeNull();
@@ -527,6 +595,7 @@ describe('sending', () => {
         write(field('What you say about spot 1'), 'Make this red.');
         clickOn(page('#docs'));
         press('Review and send');
+        toSend();
         write(field('Overall remark'), 'And quickly.');
         press('Send');
 
@@ -563,8 +632,10 @@ describe('sending', () => {
         launcher()?.click();
         clickOn(page('#save'));
         press('Review and send');
+        toSend();
         press('Say something about this whole page');
         write(field('What you say about spot 2'), 'The page is slow.');
+        toSend();
         press('Send');
 
         await vi.waitFor(() => expect(onSubmitted).toHaveBeenCalled());
@@ -587,19 +658,21 @@ describe('sending', () => {
         clickOn(page('#save'));
         write(field('What you say about spot 1'), 'Red.');
         press('Review and send');
+        toSend();
         press('Send');
 
         await vi.waitFor(() => expect(gate.open).toBeDefined());
 
         expect(role('progressbar')).not.toBeNull();
         expect(button('Sending…')).not.toBeNull();
-        expect(field('What you say about spot 1').readOnly).toBe(true);
+        expect(field('Overall remark').readOnly).toBe(true);
+        expect(button('Go to Button “Save”')?.disabled).toBe(true);
 
         gate.open?.(created());
         await vi.waitFor(() => expect(panel()?.textContent).toContain('Thanks, your feedback was sent.'));
     });
 
-    it('puts the focus on the note the server did not take', async () => {
+    it('goes to the step with the note the server did not take', async () => {
         vi.stubGlobal(
             'fetch',
             vi.fn(async () =>
@@ -612,11 +685,15 @@ describe('sending', () => {
         clickOn(page('#docs'));
         write(field('What you say about spot 2'), 'Long.');
         press('Review and send');
+        toSend();
         press('Send');
 
         await vi.waitFor(() => expect(role('alert')?.textContent).toBe('The note is too long.'));
 
+        expect(stepOf()).toBe('Step 2 of 3');
         expect(shadow().activeElement).toBe(field('What you say about spot 2'));
+
+        press('Back');
         expect(field('What you say about spot 1').value).toBe('Red.');
     });
 
@@ -628,6 +705,7 @@ describe('sending', () => {
         clickOn(page('#save'));
         write(field('What you say about spot 1'), 'Red.');
         press('Review and send');
+        toSend();
         press('Send');
 
         await vi.waitFor(() =>
@@ -638,17 +716,44 @@ describe('sending', () => {
 
         expect(onError).toHaveBeenCalledWith(expect.objectContaining({ kind: 'forbidden' }));
         expect(button('Try again')).not.toBeNull();
-        expect(field('What you say about spot 1').value).toBe('Red.');
+        expect(texts('.overview-note')).toEqual(['Red.']);
     });
 
-    it('sends from the note with Ctrl+Enter, and thanks in a message when the panel is closed', async () => {
+    it('sends with Ctrl+Enter on the last step', async () => {
         const onSubmitted = vi.fn();
 
         vi.stubGlobal('fetch', vi.fn(async () => created()));
         start({ onSubmitted }).open();
         clickOn(page('#save'));
         write(field('What you say about spot 1'), 'Red.');
-        key('Enter', field('What you say about spot 1'), { ctrlKey: true });
+        press('Done');
+        press('Review and send');
+        toSend();
+        key('Enter', field('Overall remark'), { ctrlKey: true });
+
+        await vi.waitFor(() => expect(onSubmitted).toHaveBeenCalled());
+
+        expect(panel()?.textContent).toContain('Thanks, your feedback was sent.');
+    });
+
+    it('thanks in a message when the panel was closed while sending', async () => {
+        const gate: { open?: (response: Response) => void } = {};
+        const onSubmitted = vi.fn();
+
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise<Response>((resolve) => (gate.open = resolve))),
+        );
+        start({ onSubmitted }).open();
+        clickOn(page('#save'));
+        write(field('What you say about spot 1'), 'Red.');
+        press('Review and send');
+        toSend();
+        press('Send');
+
+        await vi.waitFor(() => expect(gate.open).toBeDefined());
+        key('Escape', field('Overall remark'));
+        gate.open?.(created());
 
         await vi.waitFor(() => expect(onSubmitted).toHaveBeenCalled());
 
@@ -719,6 +824,7 @@ describe('a session that outlives the page', () => {
         start({ key, persist: true }).open();
         clickOn(page('#save'));
         press('Review and send');
+        toSend();
         press('Discard all');
         instance?.destroy();
 
@@ -802,7 +908,7 @@ describe('a video', () => {
         expect(button('Record')).toBeNull();
     });
 
-    it('records from the bar with a timer and a stop, and lands in the panel', async () => {
+    it('records from the bar with a timer and a stop, and lands on its step in the wizard', async () => {
         const media = stream();
 
         capturable(async () => media);
@@ -821,10 +927,58 @@ describe('a video', () => {
         await vi.waitFor(() => expect(panel()).not.toBeNull());
 
         expect(media.track.stop).toHaveBeenCalled();
-        expect(panel()?.textContent).toContain('Screen recording');
-        expect(shadow().activeElement).toBe(field('Overall remark'));
+        expect(stepOf()).toBe('Step 1 of 2');
+        expect(texts('.spot-name')).toEqual(['Screen recording']);
+        expect(panel()?.querySelector('video')?.getAttribute('src')).toMatch(/^blob:/);
+        expect(panel()?.querySelector('video')?.hasAttribute('controls')).toBe(true);
+        expect(shadow().activeElement).toBe(field('What you say about the screen recording'));
         expect(button('Record')).toBeNull();
         expect(button('Review the screen recording')).not.toBeNull();
+    });
+
+    it('lets the user draw on the page while recording, until Escape or Stop', async () => {
+        const sketch = (): Element | null => shadow().querySelector('canvas.sketch');
+
+        capturable(async () => stream());
+        start().open();
+
+        expect(button('Draw')).toBeNull();
+
+        press('Record');
+        await vi.waitFor(() => expect(button('Stop')).not.toBeNull());
+
+        expect(button('Draw')?.getAttribute('aria-pressed')).toBe('false');
+        expect(sketch()?.getAttribute('data-on')).toBe('false');
+        expect(button('Pen')).toBeNull();
+
+        press('Draw');
+
+        expect(button('Draw')?.getAttribute('aria-pressed')).toBe('true');
+        expect(sketch()?.getAttribute('data-on')).toBe('true');
+        expect(shadow().querySelector('.bar-hint')?.textContent).toContain('Press Esc to stop drawing.');
+        expect(button('Pen')?.getAttribute('aria-pressed')).toBe('true');
+        expect(button('Arrow')?.getAttribute('aria-pressed')).toBe('false');
+
+        press('Rectangle');
+
+        expect(button('Rectangle')?.getAttribute('aria-pressed')).toBe('true');
+        expect(button('Pen')?.getAttribute('aria-pressed')).toBe('false');
+
+        const escape = key('Escape', document.body);
+
+        expect(escape.defaultPrevented).toBe(true);
+        expect(sketch()?.getAttribute('data-on')).toBe('false');
+        expect(button('Rectangle')).toBeNull();
+        expect(shadow().querySelector('.bar-hint')).toBeNull();
+        expect(role('status', 'Recording')).not.toBeNull();
+
+        press('Draw');
+        press('Stop');
+
+        await vi.waitFor(() => expect(panel()).not.toBeNull());
+
+        expect(sketch()).toBeNull();
+        expect(button('Draw')).toBeNull();
     });
 
     it('sends the video in pieces after the feedback is made', async () => {
@@ -849,6 +1003,9 @@ describe('a video', () => {
         press('Stop');
         await vi.waitFor(() => expect(panel()).not.toBeNull());
 
+        write(field('What you say about the screen recording'), '  Watch the menu.  ');
+        press('Next');
+        expect(texts('.overview-note')).toEqual(['Watch the menu.']);
         write(field('Overall remark'), 'Watch what happens.');
         press('Send');
 
@@ -862,6 +1019,7 @@ describe('a video', () => {
         ]);
         expect(calls[0]?.form.get('video[duration]')).toBe('1');
         expect(calls[0]?.form.get('video[type]')).toBe('video/webm');
+        expect(calls[0]?.form.get('video[note]')).toBe('Watch the menu.');
         expect(calls[0]?.form.get('description')).toBe('Watch what happens.');
         expect(calls[0]?.form.has('captures[0][url]')).toBe(false);
         expect(calls[1]?.form.get('kind')).toBe('video');
@@ -883,7 +1041,64 @@ describe('a video', () => {
         expect(button('Point')).not.toBeNull();
     });
 
-    it('can be taken out in the panel', async () => {
+    it('can be sent with only something said about it', async () => {
+        const calls: FormData[] = [];
+        const onSubmitted = vi.fn();
+
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (_url: string, request: RequestInit) => {
+                calls.push(request.body as FormData);
+
+                return calls.length === 1
+                    ? json(201, { data: { id: 'fb_9', status: 'uploading' }, upload: { token: 'tok', chunk_bytes: 50 } })
+                    : json(200, { data: { id: 'fb_9', status: 'new', received: 8, total: 8 } });
+            }),
+        );
+        capturable(async () => stream());
+        start({ onSubmitted }).open();
+        press('Record');
+
+        await vi.waitFor(() => expect(button('Stop')).not.toBeNull());
+        press('Stop');
+        await vi.waitFor(() => expect(panel()).not.toBeNull());
+
+        write(field('What you say about the screen recording'), 'The menu jumps.');
+        key('Enter', field('What you say about the screen recording'), { ctrlKey: true });
+        expect(button('Send')?.getAttribute('aria-disabled')).toBe('false');
+        press('Send');
+
+        await vi.waitFor(() => expect(onSubmitted).toHaveBeenCalled());
+
+        expect(calls[0]?.get('video[note]')).toBe('The menu jumps.');
+        expect(calls[0]?.has('description')).toBe(false);
+    });
+
+    it('goes to its step when the server did not take what was said about it', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => json(422, { message: 'Invalid.', errors: { 'video.note': ['The note is too long.'] } })),
+        );
+        capturable(async () => stream());
+        start().open();
+        clickOn(page('#save'));
+        press('Record');
+
+        await vi.waitFor(() => expect(button('Stop')).not.toBeNull());
+        press('Stop');
+        await vi.waitFor(() => expect(panel()).not.toBeNull());
+
+        write(field('What you say about the screen recording'), 'Long.');
+        toSend();
+        press('Send');
+
+        await vi.waitFor(() => expect(role('alert')?.textContent).toBe('The note is too long.'));
+
+        expect(stepOf()).toBe('Step 2 of 3');
+        expect(shadow().activeElement).toBe(field('What you say about the screen recording'));
+    });
+
+    it('can be taken out in the wizard', async () => {
         capturable(async () => stream());
         start().open();
         clickOn(page('#save'));
@@ -893,8 +1108,11 @@ describe('a video', () => {
         press('Stop');
         await vi.waitFor(() => expect(panel()?.textContent).toContain('Screen recording'));
 
+        expect(stepOf()).toBe('Step 2 of 3');
+
         press('Remove the screen recording');
 
+        expect(stepOf()).toBe('Step 2 of 2');
         expect(panel()?.textContent).not.toContain('Screen recording');
         expect(button('Record')).not.toBeNull();
     });

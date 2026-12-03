@@ -107,7 +107,7 @@ describe('toCreateForm', () => {
         const data = toCreateForm(
             payload({
                 captures: [],
-                video: { blob: jpeg(5), type: 'video/webm;codecs=vp9', duration: 46.6 },
+                video: { blob: jpeg(5), type: 'video/webm;codecs=vp9', duration: 46.6, note: '' },
             }),
         );
 
@@ -116,9 +116,19 @@ describe('toCreateForm', () => {
         expect(data.has('captures[0][url]')).toBe(false);
     });
 
+    it('sends what was said about the video, trimmed, and only with a video', () => {
+        const video = (note: string, size = 5) =>
+            toCreateForm(payload({ video: { blob: jpeg(size), type: 'video/webm', duration: 3, note } }));
+
+        expect(video('  Watch the menu.  ').get('video[note]')).toBe('Watch the menu.');
+        expect(video('x'.repeat(LIMITS.note + 10)).get('video[note]')).toHaveLength(LIMITS.note);
+        expect(video('   ').has('video[note]')).toBe(false);
+        expect(video('Watch.', 0).has('video[note]')).toBe(false);
+    });
+
     it('keeps the video inside two minutes and at least a second', () => {
         const video = (duration: number) =>
-            toCreateForm(payload({ video: { blob: jpeg(5), type: 'video/mp4', duration } })).get(
+            toCreateForm(payload({ video: { blob: jpeg(5), type: 'video/mp4', duration, note: '' } })).get(
                 'video[duration]',
             );
 
@@ -179,7 +189,7 @@ describe('filesOf', () => {
         const files = filesOf(
             payload({
                 captures: [capture({ screenshot: jpeg(10) }), capture(), capture({ screenshot: jpeg(20) })],
-                video: { blob: jpeg(30), type: 'video/webm', duration: 12 },
+                video: { blob: jpeg(30), type: 'video/webm', duration: 12, note: '' },
             }),
         );
 

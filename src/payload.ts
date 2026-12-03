@@ -30,6 +30,7 @@ export interface VideoPayload {
     blob: Blob;
     type: string;
     duration: number;
+    note: string;
 }
 
 export interface FeedbackPayload {
@@ -57,8 +58,9 @@ const hasVideo = (payload: FeedbackPayload): payload is FeedbackPayload & { vide
 
 /**
  * The first request: everything about the feedback except its files, with every value cut to the length the server
- * accepts. The remark on the whole and the note of a spot are left out when empty, and so are the elements of a spot
- * about the whole page. Each capture says whether a screenshot follows, and the video is only named when one does.
+ * accepts. The remark on the whole and the note of a spot or of the video are left out when empty, and so are the
+ * elements of a spot about the whole page. Each capture says whether a screenshot follows, and the video is only named,
+ * with what was said about it, when one does.
  */
 export function toCreateForm(payload: FeedbackPayload): FormData {
     const data = new FormData();
@@ -108,6 +110,12 @@ export function toCreateForm(payload: FeedbackPayload): FormData {
             String(Math.min(LIMITS.videoSeconds, Math.max(1, Math.round(payload.video.duration)))),
         );
         data.append('video[type]', baseType(payload.video.type || payload.video.blob.type));
+
+        const note = payload.video.note.trim();
+
+        if (note !== '') {
+            data.append('video[note]', cut(note, LIMITS.note));
+        }
     }
 
     return data;

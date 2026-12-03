@@ -30,6 +30,7 @@ export interface DraftVideo {
     blob: Blob;
     type: string;
     duration: number;
+    note: string;
 }
 
 /**
@@ -67,9 +68,26 @@ export const countOf = (draft: Draft): number =>
 export const isBlank = (draft: Draft): boolean =>
     countOf(draft) === 0 && draft.description.trim() === '';
 
-/** Whether there are words anywhere in the draft: at one of the spots or in the remark on the whole. */
+/** Whether there are words anywhere in the draft: at one of the spots, with the video or in the remark on the whole. */
 export const hasText = (draft: Draft): boolean =>
-    draft.description.trim() !== '' || draft.captures.some((capture) => capture.note.trim() !== '');
+    draft.description.trim() !== '' ||
+    (draft.video?.note.trim() ?? '') !== '' ||
+    draft.captures.some((capture) => capture.note.trim() !== '');
+
+/** The step of the wizard for sending. */
+export const SEND_STEP = 'send';
+
+export const VIDEO_STEP = 'video';
+
+/**
+ * The steps of the wizard for sending, in order: a step per spot by its id, the video when there is one, and sending
+ * last, where the remark on the whole goes.
+ */
+export const stepsOf = (draft: Draft): string[] => [
+    ...draft.captures.map((capture) => capture.id),
+    ...(draft.video ? [VIDEO_STEP] : []),
+    SEND_STEP,
+];
 
 export const isSendable = (draft: Draft): boolean => countOf(draft) > 0 && hasText(draft);
 
@@ -144,6 +162,7 @@ export function assembleVideo(chunks: VideoChunk[]): DraftVideo | null {
         ),
         type,
         duration: Math.min(MAX_VIDEO_SECONDS, Math.max(1, Math.round(last.elapsed))),
+        note: '',
     };
 }
 

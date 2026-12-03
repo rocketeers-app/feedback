@@ -3,6 +3,7 @@ import { formatDuration } from '../draft.js';
 import { format, type Messages } from '../messages.js';
 import { LIMITS } from '../payload.js';
 import { spotName, type NameWords } from '../names.js';
+import type { SketchTool } from '../sketch.js';
 import { Icon } from './icons.js';
 import type { Previews } from './previews.js';
 import { Shot } from './Shot.js';
@@ -11,15 +12,27 @@ export const percentOf = (fraction: number): number => Math.min(99, Math.floor(f
 
 /**
  * The bar at the bottom for as long as a session is open: pointing on and off, recording, what was collected so far
- * as numbered pictures, and the way to review and send it. While recording it is only the time and the stop.
+ * as numbered pictures, and the way to review and send it. While recording it is the time, drawing on the page with
+ * its tools, and the stop.
  */
 export function Bar({ c, m, words, previews }: { c: Controller; m: Messages; words: NameWords; previews: Previews }) {
     const sending = c.sending !== null;
     const minutes = Math.round(LIMITS.videoSeconds / 60);
 
     if (c.isRecording) {
+        const tools: { tool: SketchTool; label: string }[] = [
+            { tool: 'pen', label: m.pen },
+            { tool: 'arrow', label: m.arrow },
+            { tool: 'box', label: m.box },
+        ];
+
         return (
             <div class="bar-dock">
+                {c.drawing ? (
+                    <p class="bar-hint">
+                        {m.drawHint} <span>{m.drawStop}</span>
+                    </p>
+                ) : null}
                 <div class="bar" role="toolbar" aria-label={m.bar}>
                     <span class="rec" role="status" aria-label={m.recording}>
                         <span class="rec-dot" />
@@ -27,6 +40,33 @@ export function Bar({ c, m, words, previews }: { c: Controller; m: Messages; wor
                             {formatDuration(c.elapsed())} <span>/ {formatDuration(LIMITS.videoSeconds)}</span>
                         </span>
                     </span>
+                    <button
+                        type="button"
+                        class="tool"
+                        aria-pressed={c.drawing}
+                        onClick={() => c.setDrawing(!c.drawing)}
+                    >
+                        <Icon name="draw" />
+                        {m.draw}
+                    </button>
+                    {c.drawing ? (
+                        <span class="tool-group">
+                            {tools.map(({ tool, label }) => (
+                                <button
+                                    key={tool}
+                                    type="button"
+                                    class="icon-btn tool-icon"
+                                    aria-label={label}
+                                    title={label}
+                                    aria-pressed={c.tool === tool}
+                                    onClick={() => c.setTool(tool)}
+                                >
+                                    <Icon name={tool} />
+                                </button>
+                            ))}
+                        </span>
+                    ) : null}
+                    <span class="bar-split" />
                     <button type="button" class="tool" onClick={() => c.stopRecording()}>
                         <Icon name="stop" />
                         {m.stop}

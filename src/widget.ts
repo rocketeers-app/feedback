@@ -2,6 +2,7 @@ import { createRef, h, render } from 'preact';
 import { STORAGE_KEY } from './brand.js';
 import { Controller } from './controller.js';
 import { draggableCorner, type CornerOffset, type DraggableCorner } from './corner.js';
+import { SEND_STEP } from './draft.js';
 import type { FeedbackError } from './errors.js';
 import { Host } from './host.js';
 import type { Messages } from './messages.js';
@@ -44,7 +45,8 @@ const inside = (event: Event, attribute: string): Element | null => {
  * The feedback widget for signed-in users, put together: the shadow host it lives in, the session behind it, pointing
  * at the page, and the views that show the session. It draws again whenever the session changes and, while a session
  * is open, as the page scrolls, so the marks stay on what they mark. Keys are handled here, on the window, because the
- * host keeps every key of the widget from the page.
+ * host keeps every key of the widget from the page. Ctrl+Enter in a note goes on: from the note beside a spot to the
+ * wizard for sending, from one step of the wizard to the next, and on its last step it sends.
  */
 export class Widget {
     private readonly host: Host;
@@ -284,7 +286,11 @@ export class Widget {
         if ((event.metaKey || event.ctrlKey) && (inside(event, 'data-note') || inside(event, 'data-focus'))) {
             event.preventDefault();
 
-            if (c.sendable) {
+            if (inside(event, 'data-bubble')) {
+                c.openPanel(c.active);
+            } else if (c.currentStep !== SEND_STEP) {
+                c.next();
+            } else if (c.sendable) {
                 void c.send();
             } else {
                 c.nudge();

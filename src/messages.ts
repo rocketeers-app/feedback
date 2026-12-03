@@ -14,6 +14,12 @@ export interface Messages {
     recordTitle: string;
     recording: string;
     stop: string;
+    draw: string;
+    drawHint: string;
+    drawStop: string;
+    pen: string;
+    arrow: string;
+    box: string;
     review: string;
     hide: string;
     hideTitle: string;
@@ -38,6 +44,14 @@ export interface Messages {
     wholePage: string;
     wholePageName: string;
     recordLong: string;
+    stepOf: string;
+    next: string;
+    back: string;
+    videoNote: string;
+    videoNoteLabel: string;
+    overview: string;
+    noNote: string;
+    goToStep: string;
     remark: string;
     optional: string;
     remarkPlaceholder: string;
@@ -97,6 +111,12 @@ const MESSAGES: Record<Locale, Messages> = {
         recordTitle: 'Record your screen, up to {minutes} minutes',
         recording: 'Recording',
         stop: 'Stop',
+        draw: 'Draw',
+        drawHint: 'Draw on the page to point something out.',
+        drawStop: 'Press Esc to stop drawing.',
+        pen: 'Pen',
+        arrow: 'Arrow',
+        box: 'Rectangle',
         review: 'Review and send',
         hide: 'Hide',
         hideTitle: 'Hide for now, your feedback is kept',
@@ -121,10 +141,18 @@ const MESSAGES: Record<Locale, Messages> = {
         wholePage: 'Say something about this whole page',
         wholePageName: 'This page',
         recordLong: 'Record a video, up to {minutes} minutes',
+        stepOf: 'Step {number} of {total}',
+        next: 'Next',
+        back: 'Back',
+        videoNote: 'What should we look out for in this recording?',
+        videoNoteLabel: 'What you say about the screen recording',
+        overview: 'Overview',
+        noNote: 'No note',
+        goToStep: 'Go to {name}',
         remark: 'Overall remark',
         optional: 'optional',
         remarkPlaceholder: 'Anything to add about all of it?',
-        needsText: 'Write what you mean at a spot or in the overall remark.',
+        needsText: 'Write what you mean at a spot, with the recording or in the overall remark.',
         send: 'Send',
         sending: 'Sending… {percent}%',
         retry: 'Try again',
@@ -178,6 +206,12 @@ const MESSAGES: Record<Locale, Messages> = {
         recordTitle: 'Neem je scherm op, maximaal {minutes} minuten',
         recording: 'Opname loopt',
         stop: 'Stop',
+        draw: 'Tekenen',
+        drawHint: 'Teken op de pagina om iets aan te wijzen.',
+        drawStop: 'Esc stopt het tekenen.',
+        pen: 'Pen',
+        arrow: 'Pijl',
+        box: 'Rechthoek',
         review: 'Nakijken en versturen',
         hide: 'Verbergen',
         hideTitle: 'Even verbergen, je feedback blijft bewaard',
@@ -202,10 +236,18 @@ const MESSAGES: Record<Locale, Messages> = {
         wholePage: 'Iets over deze hele pagina zeggen',
         wholePageName: 'Deze pagina',
         recordLong: 'Video opnemen, maximaal {minutes} minuten',
+        stepOf: 'Stap {number} van {total}',
+        next: 'Volgende',
+        back: 'Vorige',
+        videoNote: 'Waar moeten we op letten in deze opname?',
+        videoNoteLabel: 'Wat je zegt over de schermopname',
+        overview: 'Overzicht',
+        noNote: 'Geen opmerking',
+        goToStep: 'Naar {name}',
         remark: 'Algemene toelichting',
         optional: 'optioneel',
         remarkPlaceholder: 'Wil je nog iets kwijt over het geheel?',
-        needsText: 'Schrijf bij een plek of in de toelichting wat je bedoelt.',
+        needsText: 'Schrijf bij een plek, bij de opname of in de toelichting wat je bedoelt.',
         send: 'Versturen',
         sending: 'Versturen… {percent}%',
         retry: 'Opnieuw proberen',

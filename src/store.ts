@@ -15,7 +15,7 @@ export interface MetaRecord {
     id: string;
     description: string;
     captures: CaptureMeta[];
-    video: { type: string; duration: number } | null;
+    video: { type: string; duration: number; note?: string } | null;
     updatedAt: number;
 }
 
@@ -68,6 +68,8 @@ const chunkName = (seq: number): string => `${CHUNK}${String(seq).padStart(6, '0
 
 const isChunk = (file: FileRecord): boolean => file.name.startsWith(CHUNK);
 
+const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+
 /**
  * Drafts on top of a backend. A save writes the small record every time but a file only when it changed, so typing
  * does not rewrite megabytes of screenshots, and a draft with nothing in it is taken away instead of kept empty.
@@ -113,7 +115,15 @@ export function draftStore(backend: Backend, now: () => number = Date.now): Draf
                         thumb: blobs.get(thumbName(capture.id)) ?? null,
                     }),
                 ),
-                video: meta.video && video ? { ...meta.video, blob: video } : null,
+                video:
+                    meta.video && video
+                        ? {
+                              type: meta.video.type,
+                              duration: meta.video.duration,
+                              note: text(meta.video.note),
+                              blob: video,
+                          }
+                        : null,
                 updatedAt: meta.updatedAt,
             };
         },
@@ -172,7 +182,9 @@ export function draftStore(backend: Backend, now: () => number = Date.now): Draf
                     name,
                     focus,
                 })),
-                video: draft.video ? { type: draft.video.type, duration: draft.video.duration } : null,
+                video: draft.video
+                    ? { type: draft.video.type, duration: draft.video.duration, note: draft.video.note }
+                    : null,
                 updatedAt: now(),
             });
         },

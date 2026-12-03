@@ -17,6 +17,12 @@ const SHAPES = {
     play: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" />,
     noImage: <path d="M4 4l16 16M9.5 4H18a2 2 0 0 1 2 2v8.5M20 18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6" />,
     check: <path d="m6 12.5 4 4 8-9" />,
+    back: <path d="m14 6-6 6 6 6" />,
+    forward: <path d="m10 6 6 6-6 6" />,
+    draw: <path d="M4 17c3-1 4-6 7-6s2 5 5 5 3-5 4-7" />,
+    pen: <path d="M4.5 19.5 5.5 15 16 4.5a2.1 2.1 0 0 1 3 3L8.5 18z M14 6.5l3 3" />,
+    arrow: <path d="M5 19 19 5M10 5h9v9" />,
+    box: <rect x="4.5" y="6" width="15" height="12" rx="2" />,
     page: (
         <>
             <rect x="4" y="4" width="16" height="16" rx="2" />

@@ -108,7 +108,7 @@ Serve it from your own app and start the widget from the `RocketeersFeedback` gl
 | `user` | `{ identifier, label? } \| null` | required | The signed-in user. `null` renders nothing. |
 | `endpoint` | `string` | `https://api.rocketeersapp.com/v1/feedback` | Where the feedback is posted, without the key. |
 | `locale` | `'en' \| 'nl'` | from `<html lang>` | Dutch when the page says it is Dutch, English otherwise. |
-| `messages` | `Partial<Messages>` | | Your own wording for any of the texts. Placeholders such as `{count}`, `{max}`, `{number}`, `{name}`, `{minutes}` and `{percent}` are filled in. |
+| `messages` | `Partial<Messages>` | | Your own wording for any of the texts. Placeholders such as `{count}`, `{max}`, `{number}`, `{total}`, `{name}`, `{minutes}` and `{percent}` are filled in. |
 | `theme` | `'auto' \| 'light' \| 'dark'` | `'auto'` | `auto` follows the colour scheme of the system. |
 | `accent` | `string` | `#c2185b` | Any CSS colour, used for the numbered pins, the outlines on the page and in the screenshots, and the main buttons. |
 | `appearance` | `FeedbackAppearance` | | The look of the widget in your app: colours, font and roundness. See [Appearance](#appearance). |
@@ -183,14 +183,19 @@ light accent.
   Clicking something else starts the next spot, and clicking a marked element opens its note again.
   A click on an icon in a button counts as the button. <kbd>Shift</kbd>-click adds an element to the
   open spot, twenty at most. Every spot gets a screenshot of the page as it was at that moment.
-- **The panel** opens from Review and send or from a picture in the bar. It lists every spot with
-  its picture and its note, which can be changed there, the video, and an optional remark on the
-  whole. "Say something about this whole page" adds a spot without an element. Sending takes words
-  somewhere, at a spot or in the remark; it shows how far it has come and says thanks at the end.
-- <kbd>Esc</kbd> closes from the inside out: the question whether to discard, the panel, the note
+- **The wizard** opens in a side panel from Review and send, at the first step, or from a picture in
+  the bar, at that step. Every spot is a step with a large picture and its note, the video is a step
+  with a player and a note of its own, and the last step shows all of it at a glance, with a way back
+  to each step, more to add and an optional remark on the whole. Next and Back go from step to step,
+  and a note can be left empty. "Say something about this whole page" adds a spot without an
+  element. Sending, on the last step, takes words somewhere: at a spot, with the video or in the
+  remark. It shows how far it has come and says thanks at the end; when the server refuses a note,
+  the wizard goes back to its step.
+- <kbd>Esc</kbd> closes from the inside out: the question whether to discard, the wizard, the note
   (which keeps what was written), pointing. On the page it only counts while pointing, so the page
   keeps its own use of the key otherwise. <kbd>⌘</kbd> <kbd>Enter</kbd> or <kbd>Ctrl</kbd>
-  <kbd>Enter</kbd> in a note sends.
+  <kbd>Enter</kbd> in a note goes on: from the note beside a spot to the wizard, from one step to
+  the next, and on the last step it sends.
 - Open dropdowns and dialogs stay open while pointing, so they can be pointed at too. Nothing is ever
   lost by closing something or leaving the page; "Discard all" throws the feedback away, after asking
   when there is more than one spot or a video in it.
@@ -237,8 +242,9 @@ request; they follow in pieces.
     | `captures[n][elements][m][selector]`, `[label]`, `[text]` | Each element of the spot: a short CSS selector, its tag with a readable name, and the first 300 characters of its text. None for a spot about the whole page. |
     | `captures[n][screenshot]` | `1` when a screenshot of that spot follows, `0` when not. |
     | `video[duration]`, `video[type]` | Only when a video follows: its length in seconds and its type. |
+    | `video[note]` | What the user said about the video. Only with a video, and left out when empty. |
 
-    There are words in the remark or in at least one note. The answer is `201` with `{ "data": { "id", "status" }, "upload": { "token", "chunk_bytes",
+    There are words in the remark or in at least one note, of a spot or of the video. The answer is `201` with `{ "data": { "id", "status" }, "upload": { "token", "chunk_bytes",
     "expires_at" } }`. Without files `upload` is `null` and that is all.
 
 2. `{endpoint}/{key}/{id}/chunks` takes one piece of one file: `token`, `kind` (`screenshot` or
@@ -278,8 +284,9 @@ feedback and does not verify them.
   in `img-src`, and it does not work under `require-trusted-types-for 'script'`. Without those the
   feedback is sent without a screenshot, or with an empty one when only `data:` images are
   refused. Pass `screenshot: false` there to keep the console quiet.
-- The pictures of the spots in the bar and the panel are `blob:` images. Without `blob:` in
-  `img-src` they stay empty; what is sent is the same.
+- The pictures of the spots in the bar and the wizard are `blob:` images, and the player of the
+  video in the wizard plays a `blob:` URL. Without `blob:` in `img-src` the pictures stay empty and
+  without it in `media-src` the player does; what is sent is the same.
 
 ## Browser support
 

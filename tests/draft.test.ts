@@ -14,6 +14,9 @@ import {
     upgrade,
     pathOf,
     sealVideo,
+    SEND_STEP,
+    stepsOf,
+    VIDEO_STEP,
     type Capture,
     type VideoChunk,
 } from '../src/draft';
@@ -51,7 +54,7 @@ describe('a draft', () => {
     });
 
     it('counts its captures and its video', () => {
-        const video = { blob: new Blob(['v']), type: 'video/webm', duration: 4 };
+        const video = { blob: new Blob(['v']), type: 'video/webm', duration: 4, note: '' };
 
         expect(countOf(emptyDraft())).toBe(0);
         expect(countOf({ ...emptyDraft(), captures: [capture('a'), capture('b')] })).toBe(2);
@@ -83,6 +86,24 @@ describe('words in a draft', () => {
         expect(isSendable({ ...draft, description: 'All of it.' })).toBe(true);
         expect(isSendable({ ...draft, captures: [{ ...capture('a'), note: 'This one.' }] })).toBe(true);
         expect(isSendable({ ...emptyDraft(), description: 'Words, but nothing to send them about.' })).toBe(false);
+    });
+
+    it('are with the video too', () => {
+        const video = { blob: new Blob(['v']), type: 'video/webm', duration: 4, note: '  ' };
+        const draft = { ...emptyDraft(), video };
+
+        expect(hasText(draft)).toBe(false);
+        expect(isSendable({ ...draft, video: { ...video, note: 'Watch the total.' } })).toBe(true);
+    });
+});
+
+describe('the steps of sending', () => {
+    it('are every spot in order, the video, and sending last', () => {
+        const video = { blob: new Blob(['v']), type: 'video/webm', duration: 4, note: '' };
+
+        expect(stepsOf(emptyDraft())).toEqual([SEND_STEP]);
+        expect(stepsOf({ ...emptyDraft(), captures: [capture('a'), capture('b')] })).toEqual(['a', 'b', SEND_STEP]);
+        expect(stepsOf({ ...emptyDraft(), captures: [capture('a')], video })).toEqual(['a', VIDEO_STEP, SEND_STEP]);
     });
 });
 
@@ -118,6 +139,7 @@ describe('assembleVideo', () => {
         expect(video?.type).toBe('video/webm');
         expect(video?.blob.type).toBe('video/webm');
         expect(video?.duration).toBe(3);
+        expect(video?.note).toBe('');
     });
 
     it('takes its length from the last piece, inside a second and two minutes', () => {

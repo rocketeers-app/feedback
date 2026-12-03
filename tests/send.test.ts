@@ -116,7 +116,7 @@ describe('submit', () => {
             'pk_123',
             payload({
                 captures: [{ ...payload().captures[0]!, screenshot: bytes(6, 'image/jpeg') }],
-                video: { blob: bytes(9, 'video/webm'), type: 'video/webm', duration: 30 },
+                video: { blob: bytes(9, 'video/webm'), type: 'video/webm', duration: 30, note: '' },
             }),
             { onProgress: (done, total) => progress.push([done, total]), pause: noPause },
         );
@@ -206,7 +206,7 @@ describe('submit', () => {
             submit(
                 endpoint,
                 'pk_123',
-                payload({ video: { blob: bytes(6, 'video/webm'), type: 'video/webm', duration: 5 } }),
+                payload({ video: { blob: bytes(6, 'video/webm'), type: 'video/webm', duration: 5, note: '' } }),
                 { pause: noPause },
             ),
         );
@@ -266,7 +266,7 @@ describe('submit', () => {
             submit(
                 endpoint,
                 'pk_123',
-                payload({ video: { blob: bytes(6, 'video/webm'), type: 'video/webm', duration: 5 } }),
+                payload({ video: { blob: bytes(6, 'video/webm'), type: 'video/webm', duration: 5, note: '' } }),
                 { pause: noPause },
             ),
         );

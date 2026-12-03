@@ -8,6 +8,9 @@ import {
     isSendable,
     newId,
     sealVideo,
+    SEND_STEP,
+    stepsOf,
+    VIDEO_STEP,
     type Capture,
     type Draft,
     type VideoChunk,
@@ -19,6 +22,7 @@ import { nameOf } from './names.js';
 import { LIMITS, type FeedbackPayload } from './payload.js';
 import { canRecord, record, type Recording, type StopReason } from './recorder.js';
 import { screenshotOf } from './screenshot.js';
+import type { SketchTool } from './sketch.js';
 import { submit } from './send.js';
 import { openStore, type DraftStore } from './store.js';
 import type { FeedbackResult } from './types.js';
@@ -107,7 +111,14 @@ export class Controller {
 
     pointing = false;
 
+    drawing = false;
+
+    tool: SketchTool = 'pen';
+
     panel = false;
+
+    /** Where the wizard for sending is: the id of a spot, the video or sending. Any other value means the first step. */
+    step: string | null = null;
 
     active: string | null = null;
 
@@ -174,6 +185,10 @@ export class Controller {
         return this.options.messages;
     }
 
+    get accent(): string {
+        return this.options.accent;
+    }
+
     get count(): number {
         return countOf(this.draft);
     }
@@ -192,6 +207,17 @@ export class Controller {
 
     get full(): boolean {
         return this.draft.captures.length >= LIMITS.captures;
+    }
+
+    /** The steps of the wizard for sending: every spot, the video, and sending last. */
+    get steps(): string[] {
+        return stepsOf(this.draft);
+    }
+
+    get currentStep(): string {
+        const steps = this.steps;
+
+        return this.step !== null && steps.includes(this.step) ? this.step : (steps[0] ?? SEND_STEP);
     }
 
     elapsed(): number {
@@ -238,7 +264,9 @@ export class Controller {
         this.draft = emptyDraft();
         this.open = false;
         this.pointing = false;
+        this.drawing = false;
         this.panel = false;
+        this.step = null;
         this.active = null;
         this.hovered = null;
         this.confirming = false;
@@ -296,6 +324,17 @@ export class Controller {
         }
 
         this.emit();
+    }
+
+    /** Drawing on the page, to point at something in the video. Only while recording. */
+    setDrawing(on: boolean): void {
+        this.drawing = on && this.isRecording;
+        this.emit();
+    }
+
+    setTool(tool: SketchTool): void {
+        this.tool = tool;
+        this.setDrawing(true);
     }
 
     hover(element: Element | null): void {
@@ -357,7 +396,7 @@ export class Controller {
         this.change({ captures: [...this.draft.captures, capture] });
         this.live.set(id, []);
         this.announce(id);
-        this.focus = id;
+        this.go(id);
         this.panel = true;
         this.shoot(id, []);
         this.emit();
@@ -392,7 +431,11 @@ export class Controller {
             this.active = null;
         }
 
+        const place = this.steps.indexOf(this.currentStep);
+        const here = this.currentStep === id;
+
         this.change({ captures: this.draft.captures.filter((capture) => capture.id !== id) });
+        this.stayAt(here, place);
         this.emit();
     }
 
@@ -406,6 +449,17 @@ export class Controller {
         this.emit();
     }
 
+    setVideoNote(note: string): void {
+        if (!this.draft.video) {
+            return;
+        }
+
+        this.error = null;
+        this.draft = { ...this.draft, video: { ...this.draft.video, note } };
+        this.saveSoon();
+        this.emit();
+    }
+
     setDescription(description: string): void {
         this.error = null;
         this.draft = { ...this.draft, description };
@@ -413,14 +467,42 @@ export class Controller {
         this.emit();
     }
 
-    openPanel(focus: string | null = null): void {
+    /** Opens the wizard for sending at a step, a spot by its id or the video, or else at the first step. */
+    openPanel(step: string | null = null): void {
         this.flush();
         this.setOpen(true);
         this.panel = true;
         this.pointing = false;
         this.active = null;
         this.hovered = null;
-        this.focus = focus;
+        this.confirming = false;
+        this.go(step !== null && this.steps.includes(step) ? step : (this.steps[0] ?? SEND_STEP));
+        this.emit();
+    }
+
+    next(): void {
+        const steps = this.steps;
+
+        this.flush();
+        this.go(steps[Math.min(steps.indexOf(this.currentStep) + 1, steps.length - 1)] ?? SEND_STEP);
+        this.emit();
+    }
+
+    back(): void {
+        const steps = this.steps;
+
+        this.flush();
+        this.go(steps[Math.max(steps.indexOf(this.currentStep) - 1, 0)] ?? SEND_STEP);
+        this.emit();
+    }
+
+    goTo(step: string): void {
+        if (!this.steps.includes(step)) {
+            return;
+        }
+
+        this.flush();
+        this.go(step);
         this.emit();
     }
 
@@ -466,9 +548,16 @@ export class Controller {
     /**
      * Escape closes from the inside out: the question whether to discard, then the panel, then the note beside a spot
      * (keeping what was written and going on pointing), then pointing itself, and the note first when that is where
-     * the typing is. On the page it only counts while pointing, so the page keeps its own use of the key otherwise.
+     * the typing is. On the page it only counts while pointing or drawing, so the page keeps its own use of the key
+     * otherwise.
      */
     escape(ours: boolean, inBubble: boolean): boolean {
+        if (this.drawing) {
+            this.setDrawing(false);
+
+            return true;
+        }
+
         if (!ours && !this.pointing && this.active === null) {
             return false;
         }
@@ -506,9 +595,10 @@ export class Controller {
         return false;
     }
 
-    /** Sending without words: the first spot without a note, or the remark, is where to write them. */
+    /** Sending without words: the remark on the whole, on the last step, is where to write them. */
     nudge(): void {
-        this.focus = this.draft.captures[0]?.id ?? 'remark';
+        this.panel = true;
+        this.go(SEND_STEP);
         this.emit();
     }
 
@@ -583,6 +673,7 @@ export class Controller {
         this.flush();
         this.setOpen(true);
         this.pointing = false;
+        this.drawing = false;
         this.panel = false;
         this.active = null;
         this.hovered = null;
@@ -600,7 +691,11 @@ export class Controller {
             return;
         }
 
+        const place = this.steps.indexOf(this.currentStep);
+        const here = this.currentStep === VIDEO_STEP;
+
         this.change({ video: null });
+        this.stayAt(here, place);
         this.emit();
     }
 
@@ -645,7 +740,14 @@ export class Controller {
                 note,
                 screenshot,
             })),
-            video: this.draft.video,
+            video: this.draft.video
+                ? {
+                      blob: this.draft.video.blob,
+                      type: this.draft.video.type,
+                      duration: this.draft.video.duration,
+                      note: this.draft.video.note,
+                  }
+                : null,
         };
         let result: FeedbackResult;
 
@@ -698,12 +800,20 @@ export class Controller {
         const messages = this.messages;
         const field = Object.keys(error.errors)[0] ?? '';
         const spot = /^captures\.(\d+)\.note$/.exec(field);
+        const capture = spot ? this.draft.captures[Number(spot[1])] : undefined;
 
         this.failed = true;
 
-        if (error.kind === 'validation' && (spot || field === 'description')) {
-            this.focus = spot ? (this.draft.captures[Number(spot[1])]?.id ?? 'remark') : 'remark';
+        if (error.kind !== 'validation') {
+            this.step = SEND_STEP;
+        } else if (capture) {
+            this.go(capture.id);
+        } else if (field === 'video.note' && this.draft.video) {
+            this.go(VIDEO_STEP);
+        } else {
+            this.go(SEND_STEP);
         }
+
         this.error =
             error.kind === 'validation'
                 ? (error.first() ?? messages.failed)
@@ -720,6 +830,31 @@ export class Controller {
         }
 
         this.emit();
+    }
+
+    /** Goes to a step of the wizard, with the focus in what can be written there. */
+    private go(step: string): void {
+        this.step = step;
+        this.focus = step === SEND_STEP ? 'remark' : step;
+    }
+
+    /**
+     * After the spot or the video the wizard was on is taken away, it goes to what now takes its place: the next step,
+     * or the one before when it was the last.
+     */
+    private stayAt(here: boolean, place: number): void {
+        if (!here) {
+            return;
+        }
+
+        const steps = this.steps;
+        const step = steps[Math.min(Math.max(place, 0), steps.length - 1)] ?? SEND_STEP;
+
+        if (this.panel) {
+            this.go(step);
+        } else {
+            this.step = step;
+        }
     }
 
     private setOpen(open: boolean): void {
@@ -898,6 +1033,7 @@ export class Controller {
         this.confirming = false;
         this.error = null;
         this.failed = false;
+        this.step = null;
         this.draft = emptyDraft();
         this.persist();
     }
@@ -992,6 +1128,7 @@ export class Controller {
     private async recorded(id: string, pieces: VideoChunk[], reason: StopReason): Promise<void> {
         window.clearInterval(this.ticker);
         this.recording = null;
+        this.drawing = false;
 
         if (this.id !== id || !this.user) {
             return;
@@ -1011,7 +1148,11 @@ export class Controller {
 
         this.writes = this.writes.then(() => this.store.clearChunks(id)).catch(quietly);
         this.panel = true;
-        this.focus = video ? 'remark' : null;
+
+        if (video) {
+            this.go(VIDEO_STEP);
+        }
+
         this.emit();
     }
 }

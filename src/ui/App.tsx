@@ -8,6 +8,7 @@ import { Marks } from './Marks.js';
 import { NoteBubble } from './NoteBubble.js';
 import { Panel } from './Panel.js';
 import type { Previews } from './previews.js';
+import { Sketch } from './Sketch.js';
 import { Toasts } from './Toasts.js';
 
 export interface AppProps {
@@ -30,6 +31,7 @@ export function App({ c, m, theme, previews, place, launcher, onOpen }: AppProps
             <Launcher m={m} count={c.count} hidden={open} place={place} launcher={launcher} onOpen={onOpen} />
             {open && !c.isRecording ? <Marks c={c} words={words} /> : null}
             {open && !c.isRecording ? <NoteBubble c={c} m={m} words={words} /> : null}
+            {c.isRecording ? <Sketch c={c} /> : null}
             {open && !c.sent ? <Bar c={c} m={m} words={words} previews={previews} /> : null}
             {c.panel && !c.isRecording ? <Panel c={c} m={m} words={words} previews={previews} /> : null}
             <Toasts toasts={c.toasts} />
