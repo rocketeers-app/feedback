@@ -17,7 +17,7 @@ never touches a Preact or React of your own.
 ## Installation
 
 ```bash
-npm install @rocketeers/feedback
+npm install @rocketeers-app/feedback
 ```
 
 ## Usage
@@ -25,7 +25,7 @@ npm install @rocketeers/feedback
 Start the widget once, on the pages a signed-in user sees:
 
 ```ts
-import { init } from '@rocketeers/feedback';
+import { init } from '@rocketeers-app/feedback';
 
 const feedback = init({
     key: 'the public feedback key of your environment',
@@ -67,7 +67,7 @@ feedback.setUser(null);
 ### React
 
 ```tsx
-import { Feedback } from '@rocketeers/feedback/react';
+import { Feedback } from '@rocketeers-app/feedback/react';
 
 export function Layout({ user, children }) {
     return (
