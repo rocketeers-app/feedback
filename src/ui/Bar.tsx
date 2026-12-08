@@ -47,7 +47,7 @@ export function Bar({ c, m, words, previews }: { c: Controller; m: Messages; wor
                         onClick={() => c.setDrawing(!c.drawing)}
                     >
                         <Icon name="draw" />
-                        {m.draw}
+                        <span class="tool-label">{m.draw}</span>
                     </button>
                     {c.drawing ? (
                         <span class="tool-group">
@@ -69,7 +69,7 @@ export function Bar({ c, m, words, previews }: { c: Controller; m: Messages; wor
                     <span class="bar-split" />
                     <button type="button" class="tool" onClick={() => c.stopRecording()}>
                         <Icon name="stop" />
-                        {m.stop}
+                        <span class="tool-label">{m.stop}</span>
                     </button>
                 </div>
             </div>
@@ -94,7 +94,7 @@ export function Bar({ c, m, words, previews }: { c: Controller; m: Messages; wor
                     onClick={() => c.setPointing(!c.pointing)}
                 >
                     <Icon name="point" />
-                    {m.point}
+                    <span class="tool-label">{m.point}</span>
                 </button>
                 {c.recordable || c.starting ? (
                     <button
@@ -105,7 +105,7 @@ export function Bar({ c, m, words, previews }: { c: Controller; m: Messages; wor
                         onClick={() => void c.startRecording()}
                     >
                         <Icon name="record" />
-                        {m.record}
+                        <span class="tool-label">{m.record}</span>
                     </button>
                 ) : null}
                 {collected ? (

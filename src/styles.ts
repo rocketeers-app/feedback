@@ -1145,8 +1145,107 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 
 @media (max-width: 960px) {
     .bar-dock.beside {
-        left: 50%;
+        display: none;
     }
+}
+
+@media (max-width: 560px) {
+    .bar-dock {
+        left: 8px;
+        right: 8px;
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        max-width: none;
+        transform: none;
+    }
+
+    .bar {
+        width: 100%;
+        gap: 2px;
+        padding: 4px;
+    }
+
+    .bar-split {
+        margin: 0 2px;
+    }
+
+    .tool {
+        justify-content: center;
+        min-width: 40px;
+        padding: 0 10px;
+    }
+
+    .tool-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .tray {
+        flex: 1 1 auto;
+        min-width: 56px;
+    }
+
+    .bar-send {
+        flex: none;
+        margin-left: auto;
+        padding: 0 12px;
+    }
+
+    .bar-hint {
+        font-size: 12px;
+    }
+
+    .panel {
+        inset: 0;
+        width: 100%;
+        max-width: none;
+        border-radius: 0;
+        box-shadow: none;
+        animation-name: sheet;
+    }
+
+    .panel-head {
+        padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    }
+
+    .panel-foot {
+        padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .panel-sent {
+        inset: auto 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+        width: auto;
+        border-radius: calc(16px * var(--round));
+        box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+    }
+
+    .bubble {
+        width: calc(100vw - 16px);
+        max-width: 360px;
+    }
+
+    .toasts {
+        top: calc(8px + env(safe-area-inset-top, 0px));
+        width: calc(100vw - 16px);
+    }
+}
+
+@media (pointer: coarse) {
+    .field {
+        font-size: 16px;
+    }
+
+    .icon-btn {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+@keyframes sheet {
+    from { transform: translateY(16px); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
