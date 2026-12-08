@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { messagesFor, wordsOf } from '../src/messages';
+import { en as english } from '../src/locales/en';
+import { nl as dutch } from '../src/locales/nl';
+import { wordsOf } from '../src/messages';
 import { nameFor, nameOf, spotName, targetOf } from '../src/names';
 
-const en = wordsOf(messagesFor('en'));
-const nl = wordsOf(messagesFor('nl'));
+const en = wordsOf(english);
+const nl = wordsOf(dutch);
 
 const named = (selector: string, words = en): string => {
     const element = document.querySelector(selector);

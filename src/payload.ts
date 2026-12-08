@@ -1,3 +1,4 @@
+import type { SpotContext } from './context.js';
 import { baseType } from './draft.js';
 import type { PointedDetails, Size } from './element.js';
 import type { KnownUser } from './user.js';
@@ -23,6 +24,7 @@ export interface CapturePayload {
     viewport: Size;
     elements: PointedDetails[];
     note: string;
+    context: SpotContext;
     screenshot: Blob | null;
 }
 
@@ -90,6 +92,10 @@ export function toCreateForm(payload: FeedbackPayload): FormData {
         data.append(`${field}[title]`, cut(capture.title.trim(), LIMITS.title));
         data.append(`${field}[viewport][width]`, String(capture.viewport.width));
         data.append(`${field}[viewport][height]`, String(capture.viewport.height));
+
+        Object.entries(capture.context).forEach(([key, value]) => {
+            data.append(`${field}[context][${key}]`, value);
+        });
 
         if (capture.note.trim() !== '') {
             data.append(`${field}[note]`, cut(capture.note.trim(), LIMITS.note));

@@ -14,6 +14,7 @@ export function Launcher({
     count,
     hidden,
     place,
+    shortcut,
     launcher,
     onOpen,
 }: {
@@ -21,6 +22,7 @@ export function Launcher({
     count: number;
     hidden: boolean;
     place: LauncherPlace;
+    shortcut: { aria: string; label: string } | null;
     launcher: Ref<HTMLButtonElement>;
     onOpen: () => void;
 }) {
@@ -32,8 +34,9 @@ export function Launcher({
             type="button"
             class={`launcher${place.offset.right > 0 ? ' floating' : ''}${place.dragging ? ' dragging' : ''}`}
             style={{ right: `${place.offset.right}px`, bottom: `${place.offset.bottom}px` }}
-            title={m.drag}
+            title={shortcut ? `${m.launcher} (${shortcut.label}) · ${m.drag}` : m.drag}
             aria-label={label}
+            aria-keyshortcuts={shortcut?.aria}
             hidden={hidden}
             onClick={onOpen}
         >

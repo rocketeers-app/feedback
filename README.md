@@ -41,6 +41,7 @@ const feedback = init({
 | Method | What it does |
 | --- | --- |
 | `setUser(user)` | Changes who the feedback is sent as. `null` takes the widget off the page. |
+| `setTheme(theme)` | Switches between `'auto'`, `'light'` and `'dark'` without starting over, so an open session or a recording goes on. |
 | `open()` | Opens the bar and starts pointing, as if the tab was clicked. |
 | `close()` | Hides the bar and puts the tab back. What was collected so far is kept. |
 | `destroy()` | Takes the widget and all of its listeners away for good. |
@@ -83,7 +84,9 @@ export function Layout({ user, children }) {
 ```
 
 `<Feedback />` renders nothing itself. It takes the options below as props, with `publicKey` in
-place of `key`, follows `user` as it changes and takes the widget away when it unmounts.
+place of `key`, follows `user` and `theme` as they change and takes the widget away when it unmounts.
+`context` and the callbacks are read when they are used, so a new object or function on every render
+does not start the widget over.
 
 ### Script tag
 
@@ -107,7 +110,7 @@ Serve it from your own app and start the widget from the `RocketeersFeedback` gl
 | `key` | `string` | required | The public feedback key of the environment. `init` throws without one. |
 | `user` | `{ identifier, label? } \| null` | required | The signed-in user. `null` renders nothing. |
 | `endpoint` | `string` | `https://api.rocketeersapp.com/v1/feedback` | Where the feedback is posted, without the key. |
-| `locale` | `'en' \| 'nl'` | from `<html lang>` | Dutch when the page says it is Dutch, English otherwise. |
+| `locale` | `Locale` | from `<html lang>` | One of `bg`, `ca`, `cs`, `da`, `de`, `el`, `en`, `es`, `et`, `fi`, `fr`, `ga`, `hr`, `hu`, `is`, `it`, `lt`, `lv`, `mt`, `nl`, `no`, `pl`, `pt`, `ro`, `sk`, `sl`, `sv`, `tr` and `uk`: the official languages of the EU with Norwegian, Icelandic, Ukrainian, Turkish and Catalan. Without one the language of the page is used, with any region dropped (`pt-BR` is `pt`, `nb` and `nn` are `no`), and English for any other. Each language is a chunk of its own in the ES module build, loaded when it is needed. |
 | `messages` | `Partial<Messages>` | | Your own wording for any of the texts. Placeholders such as `{count}`, `{max}`, `{number}`, `{total}`, `{name}`, `{minutes}` and `{percent}` are filled in. |
 | `theme` | `'auto' \| 'light' \| 'dark'` | `'auto'` | `auto` follows the colour scheme of the system. |
 | `accent` | `string` | `#c2185b` | Any CSS colour, used for the numbered pins, the outlines on the page and in the screenshots, and the main buttons. |
@@ -116,6 +119,8 @@ Serve it from your own app and start the widget from the `RocketeersFeedback` gl
 | `screenshot` | `boolean` | `true` | Whether a screenshot of the page is sent along. |
 | `video` | `boolean` | `true` | Whether a user can record a video of the tab. Only offered where the browser can. |
 | `persist` | `boolean` | `true` | Whether unsent feedback is kept in the browser (IndexedDB) across pages. `false` keeps it for the life of the page only. |
+| `context` | `object \| () => object` | | What your app says about where a spot is made, such as `{ component: 'orders/show', release: '1.4.2' }`. A function is asked again for every spot, so it can follow the page in a single-page app. At most ten keys of letters, digits, dashes and underscores, each with text, a number or a boolean of 200 characters at most. Sent with each spot and shown to whoever reads the feedback. |
+| `shortcut` | `string \| null` | none | A key that opens and hides the bar, such as `'Alt+Shift+F'` or `'Mod+Shift+K'` (`Mod` is ⌘ on a Mac, Ctrl elsewhere). There is none unless you name one, and it never fires while someone types in a field. |
 | `onSubmitted` | `(result) => void` | | Called with `{ id, status }` once the feedback is stored. |
 | `onError` | `(error) => void` | | Called with a `FeedbackError` when sending fails. |
 
@@ -187,7 +192,9 @@ light accent.
   the bar, at that step. Every spot is a step with a large picture and its note, the video is a step
   with a player and a note of its own, and the last step shows all of it at a glance, with a way back
   to each step, more to add and an optional remark on the whole. Next and Back go from step to step,
-  and a note can be left empty. "Say something about this whole page" adds a spot without an
+  and a note can be left empty. "Draw on the screenshot" under the picture of a spot gives a pen, an
+  arrow and a box to point something out on it, with undo and clear; what is drawn is burnt into the
+  screenshot that is sent. "Say something about this whole page" adds a spot without an
   element. Sending, on the last step, takes words somewhere: at a spot, with the video or in the
   remark. It shows how far it has come and says thanks at the end; when the server refuses a note,
   the wizard goes back to its step.
@@ -195,7 +202,7 @@ light accent.
   (which keeps what was written), pointing. On the page it only counts while pointing, so the page
   keeps its own use of the key otherwise. <kbd>⌘</kbd> <kbd>Enter</kbd> or <kbd>Ctrl</kbd>
   <kbd>Enter</kbd> in a note goes on: from the note beside a spot to the wizard, from one step to
-  the next, and on the last step it sends.
+  the next, and on the last step it sends. The `shortcut` you name, if any, opens and hides the bar.
 - Open dropdowns and dialogs stay open while pointing, so they can be pointed at too. Nothing is ever
   lost by closing something or leaving the page; "Discard all" throws the feedback away, after asking
   when there is more than one spot or a video in it.
@@ -238,6 +245,7 @@ request; they follow in pieces.
     | `user[identifier]`, `user[label]` | The signed-in user. The label is left out when there is none. |
     | `captures[n][url]`, `captures[n][title]` | The page of each spot, in the order they were made. |
     | `captures[n][viewport][width]`, `[height]` | The size of the window then. |
+    | `captures[n][context][key]` | What the `context` option said when the spot was made, one field per key. Left out when there is none. |
     | `captures[n][note]` | What the user said about that spot. Left out when empty. |
     | `captures[n][elements][m][selector]`, `[label]`, `[text]` | Each element of the spot: a short CSS selector, its tag with a readable name, and the first 300 characters of its text. None for a spot about the whole page. |
     | `captures[n][screenshot]` | `1` when a screenshot of that spot follows, `0` when not. |

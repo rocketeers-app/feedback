@@ -1,6 +1,13 @@
+import { en } from './locales/en.js';
 import type { NameKind, NameWords } from './names.js';
 
-export type Locale = 'en' | 'nl';
+/** The languages the widget speaks: the official languages of the EU, with Norwegian, Icelandic, Ukrainian, Turkish and Catalan. */
+export const LOCALES = [
+    'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fi', 'fr', 'ga', 'hr', 'hu', 'is',
+    'it', 'lt', 'lv', 'mt', 'nl', 'no', 'pl', 'pt', 'ro', 'sk', 'sl', 'sv', 'tr', 'uk',
+] as const;
+
+export type Locale = (typeof LOCALES)[number];
 
 export interface Messages {
     launcher: string;
@@ -96,213 +103,98 @@ export interface Messages {
     kindForm: string;
     kindMenu: string;
     area: string;
+    annotate: string;
+    undo: string;
+    clearDrawing: string;
+    quoteOpen: string;
+    quoteClose: string;
 }
 
-const MESSAGES: Record<Locale, Messages> = {
-    en: {
-        launcher: 'Feedback',
-        launcherCount: '{count} in your feedback',
-        drag: 'Drag to move',
-        bar: 'Feedback',
-        point: 'Point',
-        pointHint: 'Click the part of the page you want to say something about.',
-        pointStop: 'Press Esc to stop pointing.',
-        record: 'Record',
-        recordTitle: 'Record your screen, up to {minutes} minutes',
-        recording: 'Recording',
-        stop: 'Stop',
-        draw: 'Draw',
-        drawHint: 'Draw on the page to point something out.',
-        drawStop: 'Press Esc to stop drawing.',
-        pen: 'Pen',
-        arrow: 'Arrow',
-        box: 'Rectangle',
-        review: 'Review and send',
-        hide: 'Hide',
-        hideTitle: 'Hide for now, your feedback is kept',
-        spot: 'Spot {number}',
-        openSpot: 'Review spot {number}',
-        video: 'Screen recording',
-        openVideo: 'Review the screen recording',
-        note: 'What do you want to say about this?',
-        noteLabel: 'What you say about spot {number}',
-        done: 'Done',
-        doneTitle: 'Done (Enter)',
-        remove: 'Remove',
-        removeSpot: 'Remove spot {number}',
-        removeVideo: 'Remove the screen recording',
-        more: '{name} and {count} more',
-        title: 'Your feedback',
-        from: 'As {name}',
-        closePanel: 'Close',
-        empty: 'Nothing collected yet.',
-        emptyHint: 'Point at something on the page and say what you notice.',
-        pointMore: 'Point at something',
-        wholePage: 'Say something about this whole page',
-        wholePageName: 'This page',
-        recordLong: 'Record a video, up to {minutes} minutes',
-        stepOf: 'Step {number} of {total}',
-        next: 'Next',
-        back: 'Back',
-        videoNote: 'What should we look out for in this recording?',
-        videoNoteLabel: 'What you say about the screen recording',
-        overview: 'Overview',
-        noNote: 'No note',
-        goToStep: 'Go to {name}',
-        remark: 'Overall remark',
-        optional: 'optional',
-        remarkPlaceholder: 'Anything to add about all of it?',
-        needsText: 'Write what you mean at a spot, with the recording or in the overall remark.',
-        send: 'Send',
-        sending: 'Sending… {percent}%',
-        retry: 'Try again',
-        discardAll: 'Discard all',
-        discardConfirm: 'Discard all of this feedback? This cannot be undone.',
-        keep: 'Keep',
-        discard: 'Discard',
-        sent: 'Thanks, your feedback was sent.',
-        sentBody: 'The people behind this app can see it now.',
-        close: 'Close',
-        capturing: 'Taking a screenshot…',
-        noScreenshot: 'No screenshot',
-        tooManySpots: 'You can point at up to {max} spots. Remove one to point at another.',
-        tooManyElements: 'A spot can cover up to {max} parts of the page.',
-        recordDenied: 'The recording did not start because sharing the screen was not allowed.',
-        recordFailed: 'The recording failed. Try again.',
-        recordCut: 'The recording stopped when the page changed. What was recorded is kept.',
-        added: 'Spot {number} added',
-        failed: 'Your feedback could not be sent. Check your connection and try again.',
-        forbidden: 'Feedback is not turned on for this site. Contact the people who run this app.',
-        unknown: 'Feedback is not set up correctly on this site. Contact the people who run this app.',
-        throttled: 'That is a lot of feedback in a short time. Wait a moment, then try again.',
-        kindButton: 'Button',
-        kindLink: 'Link',
-        kindField: 'Field',
-        kindSelect: 'Dropdown',
-        kindCheckbox: 'Checkbox',
-        kindRadio: 'Option',
-        kindImage: 'Image',
-        kindHeading: 'Heading',
-        kindCell: 'Table cell',
-        kindRow: 'Table row',
-        kindTable: 'Table',
-        kindItem: 'List item',
-        kindSection: 'Section',
-        kindDialog: 'Window',
-        kindNavigation: 'Navigation',
-        kindForm: 'Form',
-        kindMenu: 'Menu',
-        area: 'This part of the page',
-    },
-    nl: {
-        launcher: 'Feedback',
-        launcherCount: '{count} in je feedback',
-        drag: 'Sleep om te verplaatsen',
-        bar: 'Feedback',
-        point: 'Aanwijzen',
-        pointHint: 'Klik op het deel van de pagina waar je iets over wilt zeggen.',
-        pointStop: 'Esc stopt het aanwijzen.',
-        record: 'Opnemen',
-        recordTitle: 'Neem je scherm op, maximaal {minutes} minuten',
-        recording: 'Opname loopt',
-        stop: 'Stop',
-        draw: 'Tekenen',
-        drawHint: 'Teken op de pagina om iets aan te wijzen.',
-        drawStop: 'Esc stopt het tekenen.',
-        pen: 'Pen',
-        arrow: 'Pijl',
-        box: 'Rechthoek',
-        review: 'Nakijken en versturen',
-        hide: 'Verbergen',
-        hideTitle: 'Even verbergen, je feedback blijft bewaard',
-        spot: 'Plek {number}',
-        openSpot: 'Plek {number} nakijken',
-        video: 'Schermopname',
-        openVideo: 'De schermopname nakijken',
-        note: 'Wat wil je hierover zeggen?',
-        noteLabel: 'Wat je over plek {number} zegt',
-        done: 'Klaar',
-        doneTitle: 'Klaar (Enter)',
-        remove: 'Verwijderen',
-        removeSpot: 'Plek {number} verwijderen',
-        removeVideo: 'De schermopname verwijderen',
-        more: '{name} en nog {count}',
-        title: 'Je feedback',
-        from: 'Als {name}',
-        closePanel: 'Sluiten',
-        empty: 'Nog niets verzameld.',
-        emptyHint: 'Wijs iets aan op de pagina en zeg erbij wat je opvalt.',
-        pointMore: 'Iets aanwijzen',
-        wholePage: 'Iets over deze hele pagina zeggen',
-        wholePageName: 'Deze pagina',
-        recordLong: 'Video opnemen, maximaal {minutes} minuten',
-        stepOf: 'Stap {number} van {total}',
-        next: 'Volgende',
-        back: 'Vorige',
-        videoNote: 'Waar moeten we op letten in deze opname?',
-        videoNoteLabel: 'Wat je zegt over de schermopname',
-        overview: 'Overzicht',
-        noNote: 'Geen opmerking',
-        goToStep: 'Naar {name}',
-        remark: 'Algemene toelichting',
-        optional: 'optioneel',
-        remarkPlaceholder: 'Wil je nog iets kwijt over het geheel?',
-        needsText: 'Schrijf bij een plek, bij de opname of in de toelichting wat je bedoelt.',
-        send: 'Versturen',
-        sending: 'Versturen… {percent}%',
-        retry: 'Opnieuw proberen',
-        discardAll: 'Alles weggooien',
-        discardConfirm: 'Alle feedback weggooien? Dat kan niet ongedaan worden.',
-        keep: 'Behouden',
-        discard: 'Weggooien',
-        sent: 'Bedankt, je feedback is verstuurd.',
-        sentBody: 'De makers van deze app kunnen het nu zien.',
-        close: 'Sluiten',
-        capturing: 'Schermafbeelding maken…',
-        noScreenshot: 'Geen schermafbeelding',
-        tooManySpots: 'Je kunt tot {max} plekken aanwijzen. Verwijder er een om iets anders aan te wijzen.',
-        tooManyElements: 'Een plek kan uit hoogstens {max} delen van de pagina bestaan.',
-        recordDenied: 'De opname is niet gestart, omdat het delen van het scherm niet is toegestaan.',
-        recordFailed: 'De opname is mislukt. Probeer het opnieuw.',
-        recordCut: 'De opname stopte toen de pagina wisselde. Wat er is opgenomen, is bewaard.',
-        added: 'Plek {number} toegevoegd',
-        failed: 'Je feedback kon niet worden verstuurd. Controleer je verbinding en probeer het opnieuw.',
-        forbidden: 'Feedback staat niet aan voor deze site. Neem contact op met de makers van de app.',
-        unknown: 'Feedback is op deze site niet goed ingesteld. Neem contact op met de makers van de app.',
-        throttled: 'Dat is veel feedback in korte tijd. Wacht even en probeer het dan opnieuw.',
-        kindButton: 'Knop',
-        kindLink: 'Link',
-        kindField: 'Invoerveld',
-        kindSelect: 'Keuzelijst',
-        kindCheckbox: 'Vinkje',
-        kindRadio: 'Keuze',
-        kindImage: 'Afbeelding',
-        kindHeading: 'Kop',
-        kindCell: 'Tabelcel',
-        kindRow: 'Tabelrij',
-        kindTable: 'Tabel',
-        kindItem: 'Lijstitem',
-        kindSection: 'Onderdeel',
-        kindDialog: 'Venster',
-        kindNavigation: 'Navigatie',
-        kindForm: 'Formulier',
-        kindMenu: 'Menu',
-        area: 'Dit deel van de pagina',
-    },
+const LOADERS: Record<Exclude<Locale, 'en'>, () => Promise<Messages>> = {
+    bg: () => import('./locales/bg.js').then((module) => module.bg),
+    ca: () => import('./locales/ca.js').then((module) => module.ca),
+    cs: () => import('./locales/cs.js').then((module) => module.cs),
+    da: () => import('./locales/da.js').then((module) => module.da),
+    de: () => import('./locales/de.js').then((module) => module.de),
+    el: () => import('./locales/el.js').then((module) => module.el),
+    es: () => import('./locales/es.js').then((module) => module.es),
+    et: () => import('./locales/et.js').then((module) => module.et),
+    fi: () => import('./locales/fi.js').then((module) => module.fi),
+    fr: () => import('./locales/fr.js').then((module) => module.fr),
+    ga: () => import('./locales/ga.js').then((module) => module.ga),
+    hr: () => import('./locales/hr.js').then((module) => module.hr),
+    hu: () => import('./locales/hu.js').then((module) => module.hu),
+    is: () => import('./locales/is.js').then((module) => module.is),
+    it: () => import('./locales/it.js').then((module) => module.it),
+    lt: () => import('./locales/lt.js').then((module) => module.lt),
+    lv: () => import('./locales/lv.js').then((module) => module.lv),
+    mt: () => import('./locales/mt.js').then((module) => module.mt),
+    nl: () => import('./locales/nl.js').then((module) => module.nl),
+    no: () => import('./locales/no.js').then((module) => module.no),
+    pl: () => import('./locales/pl.js').then((module) => module.pl),
+    pt: () => import('./locales/pt.js').then((module) => module.pt),
+    ro: () => import('./locales/ro.js').then((module) => module.ro),
+    sk: () => import('./locales/sk.js').then((module) => module.sk),
+    sl: () => import('./locales/sl.js').then((module) => module.sl),
+    sv: () => import('./locales/sv.js').then((module) => module.sv),
+    tr: () => import('./locales/tr.js').then((module) => module.tr),
+    uk: () => import('./locales/uk.js').then((module) => module.uk),
 };
 
+const loaded = new Map<Locale, Messages>([['en', en]]);
+
+const ALIASES: Record<string, Locale> = { nb: 'no', nn: 'no' };
+
+const isLocale = (value: string): value is Locale => (LOCALES as readonly string[]).includes(value);
+
+/**
+ * The language to speak: the one asked for when the widget knows it, else the language of the page by its
+ * `<html lang>`, with Norwegian Bokmål and Nynorsk as Norwegian and any region dropped, else English.
+ */
 export const localeOf = (requested?: string): Locale => {
-    if (requested === 'en' || requested === 'nl') {
-        return requested;
+    const wanted = [requested, typeof document !== 'undefined' ? document.documentElement.lang : '']
+        .map((value) => (typeof value === 'string' ? value.trim().toLowerCase() : ''))
+        .filter((value) => value !== '');
+
+    for (const value of wanted) {
+        const base = value.split(/[-_]/)[0] ?? '';
+        const locale = ALIASES[base] ?? base;
+
+        if (isLocale(locale)) {
+            return locale;
+        }
     }
 
-    const lang = typeof document !== 'undefined' ? document.documentElement.lang.toLowerCase() : '';
-
-    return lang.startsWith('nl') ? 'nl' : 'en';
+    return 'en';
 };
 
-export function messagesFor(locale?: Locale, overrides: Partial<Messages> = {}): Messages {
-    const base = MESSAGES[localeOf(locale)];
+/** The words of a language, loaded once. A language that cannot be loaded falls back to English. */
+export async function loadMessages(locale: Locale): Promise<Messages> {
+    const known = loaded.get(locale);
+
+    if (known) {
+        return known;
+    }
+
+    try {
+        const messages = await LOADERS[locale as Exclude<Locale, 'en'>]();
+
+        loaded.set(locale, messages);
+
+        return messages;
+    } catch {
+        return en;
+    }
+}
+
+/** The words of a language with the app's own wording on top, or null while the language is not loaded yet. */
+export function messagesFor(locale: Locale, overrides: Partial<Messages> = {}): Messages | null {
+    const base = loaded.get(locale);
+
+    if (!base) {
+        return null;
+    }
+
     const valid = Object.fromEntries(
         Object.entries(overrides).filter(([key, value]) => key in base && typeof value === 'string'),
     );
@@ -343,5 +235,6 @@ export function wordsOf(messages: Messages): NameWords {
         area: messages.area,
         page: messages.wholePageName,
         more: (name, count) => format(messages.more, { name, count }),
+        quote: [messages.quoteOpen, messages.quoteClose],
     };
 }

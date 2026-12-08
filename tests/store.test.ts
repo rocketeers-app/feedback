@@ -16,6 +16,8 @@ const capture = (id: string, screenshot: Blob | null = null): Capture => ({
     kind: 'button',
     name: id,
     focus: null,
+    context: {},
+    marks: [],
 });
 
 const draft = (overrides: Partial<Draft> = {}): Draft => ({

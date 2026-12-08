@@ -18,6 +18,7 @@ const capture = (overrides: Partial<CapturePayload> = {}): CapturePayload => ({
         { selector: 'main > button:nth-of-type(2)', label: 'button · Deploy', text: 'Deploy now' },
     ],
     note: '',
+    context: {},
     screenshot: null,
     ...overrides,
 });
@@ -35,6 +36,17 @@ const payload = (overrides: Partial<FeedbackPayload> = {}): FeedbackPayload => (
 const jpeg = (bytes: number): Blob => new Blob([new Uint8Array(bytes)], { type: 'image/jpeg' });
 
 describe('toCreateForm', () => {
+    it('sends the context of a spot right after its window, one field per key', () => {
+        const data = toCreateForm(payload({ captures: [capture({ context: { component: 'servers/index', team: 'acme' } })] }));
+        const keys = Array.from(data.keys());
+
+        expect(keys.slice(keys.indexOf('captures[0][viewport][height]') + 1, keys.indexOf('captures[0][viewport][height]') + 3)).toEqual([
+            'captures[0][context][component]',
+            'captures[0][context][team]',
+        ]);
+        expect(data.get('captures[0][context][component]')).toBe('servers/index');
+    });
+
     it('names every field the way the server reads it, without any file', () => {
         const data = toCreateForm(payload());
 

@@ -1,6 +1,6 @@
 {
     "name": "@rocketeers-app/feedback",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "description": "Let the signed-in users of your app point at any part of a page and send feedback about it to Rocketeers.",
     "license": "MIT",
     "type": "module",

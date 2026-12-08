@@ -44,6 +44,12 @@ export interface FeedbackAppearance extends FeedbackColors {
     dark?: FeedbackColors;
 }
 
+/**
+ * What the app says about where a spot was made, such as the page component, the team or the release. Values are
+ * cut to text; a function is asked again for every spot, so it can follow the page the user is on.
+ */
+export type FeedbackContext = Record<string, string | number | boolean | null | undefined>;
+
 export interface FeedbackOptions {
     key: string;
     user: FeedbackUser | null;
@@ -57,12 +63,15 @@ export interface FeedbackOptions {
     screenshot?: boolean;
     video?: boolean;
     persist?: boolean;
+    context?: FeedbackContext | (() => FeedbackContext);
+    shortcut?: string | null;
     onSubmitted?: (result: FeedbackResult) => void;
     onError?: (error: FeedbackError) => void;
 }
 
 export interface FeedbackInstance {
     setUser(user: FeedbackUser | null): void;
+    setTheme(theme: FeedbackTheme): void;
     open(): void;
     close(): void;
     destroy(): void;

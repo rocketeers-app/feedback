@@ -8,6 +8,7 @@ import { spotName, type NameWords } from '../names.js';
 import { percentOf } from './Bar.js';
 import { Icon } from './icons.js';
 import type { Previews } from './previews.js';
+import { AnnotatedShot } from './AnnotatedShot.js';
 import { Shot } from './Shot.js';
 
 interface StepProps {
@@ -173,13 +174,7 @@ function SpotStep({ c, m, words, previews, capture }: StepProps & { capture: Cap
                     <Icon name="trash" />
                 </button>
             </div>
-            <Shot
-                capture={capture}
-                previews={previews}
-                busy={c.capturing.has(capture.id)}
-                className="spot-shot step-shot"
-                empty={m.noScreenshot}
-            />
+            <AnnotatedShot c={c} m={m} capture={capture} previews={previews} label={name} />
             <textarea
                 class="field"
                 rows={4}

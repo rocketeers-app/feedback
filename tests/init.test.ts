@@ -224,9 +224,10 @@ describe('init', () => {
         expect(document.querySelectorAll('style')).toHaveLength(0);
     });
 
-    it('speaks Dutch on a Dutch page and takes overrides', () => {
+    it('speaks Dutch on a Dutch page and takes overrides', async () => {
         document.documentElement.lang = 'nl-NL';
         start({ locale: undefined, messages: { review: 'Nakijken' } }).open();
+        await vi.waitFor(() => expect(button('Aanwijzen')).not.toBeNull());
 
         expect(button('Aanwijzen')).not.toBeNull();
         expect(button('Nakijken')?.textContent).toBe('Nakijken');
@@ -1115,5 +1116,106 @@ describe('a video', () => {
         expect(stepOf()).toBe('Step 2 of 2');
         expect(panel()?.textContent).not.toContain('Screen recording');
         expect(button('Record')).not.toBeNull();
+    });
+});
+
+describe('the context of a spot', () => {
+    it('sends what the app says about where each spot was made, asked again for every spot', async () => {
+        const fetch = vi.fn(async (_url: string, _request: RequestInit) => created());
+        const onSubmitted = vi.fn();
+        let component = 'orders/index';
+
+        vi.stubGlobal('fetch', fetch);
+        start({ onSubmitted, context: () => ({ component, team: 'acme', empty: '' }) }).open();
+        clickOn(page('#save'));
+        write(field('What you say about spot 1'), 'Make this red.');
+        component = 'orders/show';
+        clickOn(page('#docs'));
+        press('Review and send');
+        toSend();
+        press('Send');
+
+        await vi.waitFor(() => expect(onSubmitted).toHaveBeenCalled());
+
+        const body = fetch.mock.calls[0]?.[1]?.body as FormData;
+
+        expect(body.get('captures[0][context][component]')).toBe('orders/index');
+        expect(body.get('captures[0][context][team]')).toBe('acme');
+        expect(body.has('captures[0][context][empty]')).toBe(false);
+        expect(body.get('captures[1][context][component]')).toBe('orders/show');
+    });
+});
+
+describe('the theme', () => {
+    it('switches between light and dark without starting over', () => {
+        const widget = start({ theme: 'light' });
+
+        widget.open();
+        clickOn(page('#save'));
+
+        const host = hosts()[0];
+
+        widget.setTheme('dark');
+
+        expect(hosts()[0]).toBe(host);
+        expect(shadow().querySelector('.root')?.getAttribute('data-theme')).toBe('dark');
+        expect(bubble()).not.toBeNull();
+    });
+});
+
+describe('the shortcut', () => {
+    it('has none unless the app names one', () => {
+        start();
+
+        key('f', window, { code: 'KeyF', altKey: true, shiftKey: true });
+
+        expect(role('toolbar')).toBeNull();
+        expect(launcher()?.hasAttribute('aria-keyshortcuts')).toBe(false);
+    });
+
+    it('opens and hides the bar with the shortcut the app named', () => {
+        start({ shortcut: 'Alt+Shift+F' });
+
+        expect(launcher()?.getAttribute('aria-keyshortcuts')).toBe('Alt+Shift+F');
+
+        const event = key('Ï', window, { code: 'KeyF', altKey: true, shiftKey: true });
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(role('toolbar')).not.toBeNull();
+
+        key('Ï', window, { code: 'KeyF', altKey: true, shiftKey: true });
+
+        expect(role('toolbar')).toBeNull();
+    });
+
+    it('leaves the shortcut to a field the user is typing in', () => {
+        start({ shortcut: 'Alt+Shift+F' });
+
+        const input = document.createElement('input');
+
+        document.body.append(input);
+        key('Ï', input, { code: 'KeyF', altKey: true, shiftKey: true });
+
+        expect(role('toolbar')).toBeNull();
+    });
+});
+
+describe('drawing on the screenshot of a spot', () => {
+    it('burns nothing in and sends the screenshot as it was when nothing was drawn', async () => {
+        const fetch = vi.fn(async (_url: string, _request: RequestInit) => created());
+        const onSubmitted = vi.fn();
+
+        vi.stubGlobal('fetch', fetch);
+        start({ onSubmitted }).open();
+        clickOn(page('#save'));
+        write(field('What you say about spot 1'), 'Make this red.');
+        press('Review and send');
+
+        expect(button('Draw on the screenshot')).toBeNull();
+
+        toSend();
+        press('Send');
+
+        await vi.waitFor(() => expect(onSubmitted).toHaveBeenCalled());
     });
 });

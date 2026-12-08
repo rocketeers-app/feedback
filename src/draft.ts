@@ -1,5 +1,7 @@
+import { contextOf, type SpotContext } from './context.js';
 import type { Focus } from './crop.js';
 import type { PointedDetails, Size } from './element.js';
+import { marksOf, type Mark } from './marks.js';
 import { SPOT_KINDS, type SpotKind } from './names.js';
 import { withDuration } from './webm.js';
 
@@ -10,7 +12,8 @@ export const MAX_VIDEO_SECONDS = 120;
 /**
  * One spot the user pointed at: the page it was on, the elements it covers (none for the page as a whole), what they
  * said about it, what kind of thing it is and what it says, where on the page it sits, the screenshot of that page and
- * a small cut-out of it around the spot, so a list of spots does not have to decode a whole page for each.
+ * a small cut-out of it around the spot, so a list of spots does not have to decode a whole page for each. It keeps
+ * what the app said about where it was made, and the lines the user drew on its screenshot.
  */
 export interface Capture {
     id: string;
@@ -24,6 +27,8 @@ export interface Capture {
     kind: SpotKind | null;
     name: string;
     focus: Focus | null;
+    context: SpotContext;
+    marks: Mark[];
 }
 
 export interface DraftVideo {
@@ -125,6 +130,8 @@ export function upgrade(kept: Partial<Capture> & Pick<Capture, 'id'>): Capture {
         kind: SPOT_KINDS.includes(kept.kind as SpotKind) ? (kept.kind as SpotKind) : null,
         name: typeof kept.name === 'string' ? kept.name : readable(kept.elements?.[0]?.label),
         focus: isFocus(kept.focus) ? kept.focus : null,
+        context: contextOf(kept.context),
+        marks: marksOf(kept.marks),
     };
 }
 

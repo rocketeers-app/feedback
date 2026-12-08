@@ -5,12 +5,13 @@ import { draggableCorner, type CornerOffset, type DraggableCorner } from './corn
 import { SEND_STEP } from './draft.js';
 import type { FeedbackError } from './errors.js';
 import { Host } from './host.js';
-import type { Messages } from './messages.js';
+import { loadMessages, messagesFor, type Locale, type Messages } from './messages.js';
 import { onNavigate } from './navigation.js';
 import { Picker } from './picker.js';
+import { ariaShortcut, isTyping, matches, shortcutLabel, type Shortcut } from './shortcut.js';
 import { appearanceCss } from './appearance.js';
 import { STYLES } from './styles.js';
-import type { FeedbackAppearance, FeedbackResult, FeedbackTheme, FeedbackUser } from './types.js';
+import type { FeedbackAppearance, FeedbackContext, FeedbackResult, FeedbackTheme, FeedbackUser } from './types.js';
 import { App } from './ui/App.js';
 import type { LauncherPlace } from './ui/Launcher.js';
 import { Previews } from './ui/previews.js';
@@ -20,6 +21,8 @@ export interface WidgetOptions {
     key: string;
     endpoint: string;
     messages: Messages;
+    locale: Locale;
+    overrides: Partial<Messages>;
     theme: FeedbackTheme;
     accent: string;
     appearance: FeedbackAppearance | null;
@@ -27,6 +30,8 @@ export interface WidgetOptions {
     screenshot: boolean;
     video: boolean;
     persist: boolean;
+    context?: FeedbackContext | (() => FeedbackContext);
+    shortcut: Shortcut | null;
     onSubmitted?: (result: FeedbackResult) => void;
     onError?: (error: FeedbackError) => void;
 }
@@ -73,6 +78,10 @@ export class Widget {
 
     private following = false;
 
+    private loading: Promise<void> | null = null;
+
+    private wantsOpen = false;
+
     private frame = 0;
 
     constructor(private readonly options: WidgetOptions) {
@@ -84,6 +93,20 @@ export class Widget {
             pick: (element, extend) => this.controller.pick(element, extend),
         });
         this.place = { offset: options.position ?? { right: 0, bottom: 0 }, dragging: false };
+
+        if (messagesFor(options.locale, options.overrides) === null) {
+            this.loading = loadMessages(options.locale).then(() => {
+                this.options.messages = messagesFor(options.locale, options.overrides) ?? this.options.messages;
+                this.loading = null;
+                this.ready();
+            });
+        }
+    }
+
+    /** Switches between the light and the dark look without starting over, so a session or a recording goes on. */
+    setTheme(theme: FeedbackTheme): void {
+        this.options.theme = theme;
+        this.draw();
     }
 
     setUser(user: FeedbackUser | null | undefined): void {
@@ -114,6 +137,8 @@ export class Widget {
     open(): void {
         if (this.mounted) {
             this.controller.openSession();
+        } else if (this.loading) {
+            this.wantsOpen = true;
         }
     }
 
@@ -132,10 +157,15 @@ export class Widget {
         if (this.controller.user) {
             this.mount();
         }
+
+        if (this.mounted && this.wantsOpen) {
+            this.wantsOpen = false;
+            this.controller.openSession();
+        }
     };
 
     private mount(): void {
-        if (this.mounted || this.destroyed) {
+        if (this.mounted || this.destroyed || this.loading) {
             return;
         }
 
@@ -216,6 +246,9 @@ export class Widget {
                 c,
                 m: this.options.messages,
                 theme: this.options.theme,
+                shortcut: this.options.shortcut
+                    ? { aria: ariaShortcut(this.options.shortcut), label: shortcutLabel(this.options.shortcut) }
+                    : null,
                 previews: this.previews,
                 place: this.place,
                 launcher: this.launcher,
@@ -267,6 +300,18 @@ export class Widget {
                 event.stopPropagation();
             } else if (ours) {
                 event.preventDefault();
+            }
+
+            return;
+        }
+
+        if (this.options.shortcut && !event.isComposing && matches(this.options.shortcut, event) && !isTyping(event)) {
+            event.preventDefault();
+
+            if (c.open) {
+                c.hide();
+            } else {
+                c.openSession();
             }
 
             return;

@@ -1,4 +1,5 @@
 import type { PointerRect, Size } from './element.js';
+import { HALO_COLOUR, MARK_HALO, MARK_WIDTH, markPath, type Mark } from './marks.js';
 
 export interface Focus {
     x: number;
@@ -140,5 +141,66 @@ export async function thumbnailOf(screenshot: Blob, focus: Focus | null): Promis
         return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', QUALITY));
     } catch {
         return null;
+    }
+}
+
+/** The part of the page the picture of a spot shows, which is where its marks are drawn. Null without a known spot. */
+export function shotRegion(focus: Focus | null): PointerRect | null {
+    return focus ? regionOf(focus, focus.page, THUMB_SIZE) : null;
+}
+
+/** How many pixels of the page one pixel of the picture of a spot covers, as the panel shows it. */
+export const markUnit = (region: PointerRect): number => Math.max(1, region.width / THUMB_SIZE.width);
+
+/**
+ * The screenshot of a spot with the marks drawn on it burnt in, as they were seen in the panel: the same lines, as
+ * thick against the picture, in the accent with a white halo. The screenshot itself when there are no marks, when the
+ * spot is not known or when the browser cannot draw it.
+ */
+export async function annotate(screenshot: Blob, marks: Mark[], focus: Focus | null, colour: string): Promise<Blob> {
+    const region = shotRegion(focus);
+
+    if (marks.length === 0 || !focus || !region || typeof createImageBitmap !== 'function' || typeof Path2D !== 'function') {
+        return screenshot;
+    }
+
+    try {
+        const bitmap = await createImageBitmap(screenshot);
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        const scale = bitmap.width / focus.page.width;
+        const unit = markUnit(region);
+
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+
+        if (!context) {
+            bitmap.close();
+
+            return screenshot;
+        }
+
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        context.setTransform(scale, 0, 0, scale, 0, 0);
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
+
+        marks.forEach((mark) => {
+            const path = new Path2D(markPath(mark, unit));
+
+            context.strokeStyle = HALO_COLOUR;
+            context.lineWidth = (MARK_WIDTH + MARK_HALO * 2) * unit;
+            context.stroke(path);
+            context.strokeStyle = colour;
+            context.lineWidth = MARK_WIDTH * unit;
+            context.stroke(path);
+        });
+
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+
+        return blob ?? screenshot;
+    } catch {
+        return screenshot;
     }
 }

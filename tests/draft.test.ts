@@ -33,6 +33,8 @@ const capture = (id: string): Capture => ({
     kind: 'button',
     name: 'Save',
     focus: null,
+    context: {},
+    marks: [],
 });
 
 const chunk = (seq: number, text: string, elapsed: number, type = 'video/webm;codecs=vp9'): VideoChunk => ({
@@ -118,7 +120,16 @@ describe('upgrade', () => {
             screenshot: null,
         };
 
-        expect(upgrade(kept)).toEqual({ ...kept, thumb: null, note: '', kind: null, name: 'Save', focus: null });
+        expect(upgrade(kept)).toEqual({
+            ...kept,
+            thumb: null,
+            note: '',
+            kind: null,
+            name: 'Save',
+            focus: null,
+            context: {},
+            marks: [],
+        });
     });
 
     it('keeps what a current capture holds, and drops a kind or focus it cannot read', () => {
@@ -128,6 +139,21 @@ describe('upgrade', () => {
         expect(upgrade({ ...capture('a'), note: 'Hi', focus }).note).toBe('Hi');
         expect(upgrade({ ...capture('a'), kind: 'nonsense' as never }).kind).toBeNull();
         expect(upgrade({ ...capture('a'), focus: { x: 'no' } as never }).focus).toBeNull();
+    });
+
+    it('keeps the context and the marks of a capture, and drops what it cannot read', () => {
+        const kept = upgrade({
+            ...capture('a'),
+            context: { component: 'orders/index', team: 'acme', '': 'nameless', bad: '' },
+            marks: [
+                { tool: 'arrow', points: [[1, 2], [30, 40]] },
+                { tool: 'laser', points: [[1, 2]] },
+                { tool: 'pen', points: [[1, 'x']] },
+            ] as never,
+        });
+
+        expect(kept.context).toEqual({ component: 'orders/index', team: 'acme' });
+        expect(kept.marks).toEqual([{ tool: 'arrow', points: [[1, 2], [30, 40]] }]);
     });
 });
 

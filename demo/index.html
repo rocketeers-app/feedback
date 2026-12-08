@@ -247,7 +247,7 @@
                 <p>
                     Open this page with <code>?key=…&amp;endpoint=…</code>. Optional:
                     <code>user</code>, <code>label</code>, <code>locale</code>, <code>theme</code>,
-                    <code>accent</code>, <code>screenshot=0</code>.
+                    <code>accent</code>, <code>shortcut</code>, <code>screenshot=0</code>.
                 </p>
                 <dl id="config"></dl>
             </section>
@@ -419,6 +419,8 @@
                 endpoint: endpoint || undefined,
                 locale: query.get('locale') ?? undefined,
                 theme: query.get('theme') ?? undefined,
+                shortcut: query.get('shortcut') ?? undefined,
+                context: () => ({ page: location.pathname.split('/').pop() || 'index' }),
                 accent: query.get('accent') ?? undefined,
                 screenshot: query.get('screenshot') !== '0',
                 onSubmitted: (result) => report('submitted', result),

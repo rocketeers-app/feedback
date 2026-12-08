@@ -171,17 +171,21 @@ export function draftStore(backend: Backend, now: () => number = Date.now): Draf
             await backend.putMeta({
                 id,
                 description: draft.description,
-                captures: draft.captures.map(({ id: capture, url, title, viewport, elements, note, kind, name, focus }) => ({
-                    id: capture,
-                    url,
-                    title,
-                    viewport,
-                    elements,
-                    note,
-                    kind,
-                    name,
-                    focus,
-                })),
+                captures: draft.captures.map(
+                    ({ id: capture, url, title, viewport, elements, note, kind, name, focus, context, marks }) => ({
+                        id: capture,
+                        url,
+                        title,
+                        viewport,
+                        elements,
+                        note,
+                        kind,
+                        name,
+                        focus,
+                        context,
+                        marks,
+                    }),
+                ),
                 video: draft.video
                     ? { type: draft.video.type, duration: draft.video.duration, note: draft.video.note }
                     : null,

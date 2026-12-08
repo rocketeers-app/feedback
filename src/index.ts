@@ -1,14 +1,17 @@
 import { DEFAULT_ENDPOINT, GLOBAL_NAME } from './brand.js';
-import { messagesFor } from './messages.js';
+import { localeOf, messagesFor } from './messages.js';
+import { parseShortcut } from './shortcut.js';
+import type { Messages } from './messages.js';
 import type { FeedbackInstance, FeedbackOptions } from './types.js';
 import { Widget } from './widget.js';
 
 export type { CornerOffset } from './corner.js';
 export { FeedbackError, type FeedbackErrorKind } from './errors.js';
-export type { Locale, Messages } from './messages.js';
+export { LOCALES, type Locale, type Messages } from './messages.js';
 export type {
     FeedbackAppearance,
     FeedbackColors,
+    FeedbackContext,
     FeedbackInstance,
     FeedbackOptions,
     FeedbackResult,
@@ -20,6 +23,7 @@ const DEFAULT_ACCENT = '#c2185b';
 
 const INERT: FeedbackInstance = {
     setUser: () => undefined,
+    setTheme: () => undefined,
     open: () => undefined,
     close: () => undefined,
     destroy: () => undefined,
@@ -45,10 +49,14 @@ export function init(options: FeedbackOptions): FeedbackInstance {
 
     current?.destroy();
 
+    const locale = localeOf(options.locale);
+    const overrides = options.messages ?? {};
     const widget = new Widget({
         key,
         endpoint: options.endpoint?.trim() || DEFAULT_ENDPOINT,
-        messages: messagesFor(options.locale, options.messages),
+        messages: messagesFor(locale, overrides) ?? (messagesFor('en', overrides) as Messages),
+        locale,
+        overrides,
         theme: options.theme ?? 'auto',
         accent: options.appearance?.accent?.trim() || options.accent?.trim() || DEFAULT_ACCENT,
         appearance: options.appearance ?? null,
@@ -56,6 +64,8 @@ export function init(options: FeedbackOptions): FeedbackInstance {
         screenshot: options.screenshot ?? true,
         video: options.video ?? true,
         persist: options.persist ?? true,
+        context: options.context,
+        shortcut: parseShortcut(options.shortcut),
         onSubmitted: options.onSubmitted,
         onError: options.onError,
     });
@@ -65,6 +75,7 @@ export function init(options: FeedbackOptions): FeedbackInstance {
 
     return {
         setUser: (user) => widget.setUser(user),
+        setTheme: (theme) => widget.setTheme(theme),
         open: () => widget.open(),
         close: () => widget.close(),
         destroy: () => {

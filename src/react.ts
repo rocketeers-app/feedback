@@ -4,6 +4,7 @@ import { init, type FeedbackInstance, type FeedbackOptions, type FeedbackUser } 
 export type {
     FeedbackAppearance,
     FeedbackColors,
+    FeedbackContext,
     FeedbackError,
     FeedbackInstance,
     FeedbackOptions,
@@ -19,8 +20,8 @@ export interface FeedbackProps extends Omit<FeedbackOptions, 'key' | 'user'> {
 
 /**
  * Renders nothing itself: it starts the widget on mount, restarts it when an option changes, follows the user as they
- * sign in or out, and takes the widget away on unmount. Callbacks and messages are read when used, so passing new
- * functions or a new object on every render does not restart it.
+ * sign in or out and the theme as it switches, and takes the widget away on unmount. Callbacks and the context are
+ * read when used, so passing new functions or a new object on every render does not restart it.
  */
 export function Feedback({ publicKey, user, ...options }: FeedbackProps): null {
     const instance = useRef<FeedbackInstance | null>(null);
@@ -35,6 +36,11 @@ export function Feedback({ publicKey, user, ...options }: FeedbackProps): null {
             ...latest.current.options,
             key: publicKey,
             user: latest.current.user,
+            context: () => {
+                const context = latest.current.options.context;
+
+                return (typeof context === 'function' ? context() : context) ?? {};
+            },
             onSubmitted: (result) => latest.current.options.onSubmitted?.(result),
             onError: (error) => latest.current.options.onError?.(error),
         });
@@ -49,11 +55,11 @@ export function Feedback({ publicKey, user, ...options }: FeedbackProps): null {
         publicKey,
         options.endpoint,
         options.locale,
-        options.theme,
         options.accent,
         options.screenshot,
         options.video,
         options.persist,
+        options.shortcut,
         options.position?.right,
         options.position?.bottom,
         messages,
@@ -63,6 +69,10 @@ export function Feedback({ publicKey, user, ...options }: FeedbackProps): null {
     useEffect(() => {
         instance.current?.setUser(user);
     }, [user?.identifier, user?.label]);
+
+    useEffect(() => {
+        instance.current?.setTheme(options.theme ?? 'auto');
+    }, [options.theme]);
 
     return null;
 }

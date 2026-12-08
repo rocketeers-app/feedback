@@ -50,6 +50,7 @@ export interface NameWords {
     area: string;
     page: string;
     more: (name: string, count: number) => string;
+    quote: readonly [string, string];
 }
 
 const MAX_NAME = 40;
@@ -308,14 +309,14 @@ export function nameFor(kind: SpotKind | null, text: string, words: NameWords): 
     }
 
     if (kind && text) {
-        return `${words.kinds[kind]} “${text}”`;
+        return `${words.kinds[kind]} ${words.quote[0]}${text}${words.quote[1]}`;
     }
 
     if (kind) {
         return words.kinds[kind];
     }
 
-    return text ? `“${text}”` : words.area;
+    return text ? `${words.quote[0]}${text}${words.quote[1]}` : words.area;
 }
 
 /** The name of a spot, with how many more elements it covers when it covers several. */

@@ -23,6 +23,7 @@ const SHAPES = {
     pen: <path d="M4.5 19.5 5.5 15 16 4.5a2.1 2.1 0 0 1 3 3L8.5 18z M14 6.5l3 3" />,
     arrow: <path d="M5 19 19 5M10 5h9v9" />,
     box: <rect x="4.5" y="6" width="15" height="12" rx="2" />,
+    undo: <path d="M9 6 5 10l4 4M5 10h9.5a4.5 4.5 0 0 1 0 9H11" />,
     page: (
         <>
             <rect x="4" y="4" width="16" height="16" rx="2" />

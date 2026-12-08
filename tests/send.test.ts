@@ -17,6 +17,7 @@ const payload = (overrides: Partial<FeedbackPayload> = {}): FeedbackPayload => (
             viewport: { width: 1440, height: 900 },
             elements: [{ selector: '#save', label: 'button · Save', text: 'Save' }],
             note: '',
+            context: {},
             screenshot: null,
         },
     ],

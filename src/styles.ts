@@ -718,6 +718,71 @@ button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
     margin-bottom: 12px;
 }
 
+.annotate {
+    position: relative;
+    margin-bottom: 12px;
+}
+
+.annotate-shot {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 44vh;
+    border-radius: calc(8px * var(--round));
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+    touch-action: auto;
+    user-select: none;
+}
+
+.annotate-shot[data-on='true'] {
+    cursor: crosshair;
+    touch-action: none;
+    box-shadow: inset 0 0 0 2px var(--accent-line);
+}
+
+.annotate > .thumb-busy {
+    top: 8px;
+    right: 8px;
+    bottom: auto;
+}
+
+.mark-halo,
+.mark-line {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.mark-halo {
+    stroke: rgb(255 255 255 / 0.85);
+}
+
+.mark-line {
+    stroke: var(--accent);
+}
+
+.annotate-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.annotate-tools .tool {
+    height: 34px;
+    padding: 0 10px;
+    color: var(--ink-2);
+}
+
+.annotate-done {
+    margin-left: auto;
+    min-height: 34px;
+    padding: 0 14px;
+}
+
 .step-video {
     display: block;
     width: 100%;

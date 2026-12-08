@@ -1,5 +1,6 @@
 import { SESSION_KEY } from './brand.js';
-import { focusOf, thumbnailOf, viewFocus } from './crop.js';
+import { contextOf } from './context.js';
+import { annotate, focusOf, shotRegion, thumbnailOf, viewFocus } from './crop.js';
 import {
     countOf,
     draftId,
@@ -16,6 +17,7 @@ import {
     type VideoChunk,
 } from './draft.js';
 import { describe, type PointedElement } from './element.js';
+import { MAX_MARKS, type Mark } from './marks.js';
 import { FeedbackError } from './errors.js';
 import { format, type Messages } from './messages.js';
 import { nameOf } from './names.js';
@@ -25,7 +27,7 @@ import { screenshotOf } from './screenshot.js';
 import type { SketchTool } from './sketch.js';
 import { submit } from './send.js';
 import { openStore, type DraftStore } from './store.js';
-import type { FeedbackResult } from './types.js';
+import type { FeedbackContext, FeedbackResult } from './types.js';
 import type { KnownUser } from './user.js';
 
 export interface ControllerOptions {
@@ -36,6 +38,7 @@ export interface ControllerOptions {
     screenshot: boolean;
     video: boolean;
     persist: boolean;
+    context?: FeedbackContext | (() => FeedbackContext);
     onSubmitted?: (result: FeedbackResult) => void;
     onError?: (error: FeedbackError) => void;
 }
@@ -114,6 +117,9 @@ export class Controller {
     drawing = false;
 
     tool: SketchTool = 'pen';
+
+    /** The spot whose screenshot is being drawn on in the panel, if any. */
+    annotating: string | null = null;
 
     panel = false;
 
@@ -265,6 +271,7 @@ export class Controller {
         this.open = false;
         this.pointing = false;
         this.drawing = false;
+        this.annotating = null;
         this.panel = false;
         this.step = null;
         this.active = null;
@@ -334,7 +341,45 @@ export class Controller {
 
     setTool(tool: SketchTool): void {
         this.tool = tool;
+
+        if (this.annotating !== null) {
+            this.emit();
+
+            return;
+        }
+
         this.setDrawing(true);
+    }
+
+    /** Whether the screenshot of a spot can be drawn on: it is there, the spot is known and nothing is being sent. */
+    canAnnotate(id: string): boolean {
+        const capture = this.draft.captures.find((candidate) => candidate.id === id);
+
+        return (
+            capture !== undefined &&
+            capture.screenshot !== null &&
+            shotRegion(capture.focus) !== null &&
+            !this.capturing.has(id) &&
+            this.sending === null
+        );
+    }
+
+    /** Drawing on the screenshot of a spot in the panel, or stopping. */
+    setAnnotating(id: string | null): void {
+        this.annotating = id !== null && this.canAnnotate(id) ? id : null;
+        this.emit();
+    }
+
+    addMark(id: string, mark: Mark): void {
+        this.changeMarks(id, (marks) => (marks.length >= MAX_MARKS ? marks : [...marks, mark]));
+    }
+
+    undoMark(id: string): void {
+        this.changeMarks(id, (marks) => marks.slice(0, -1));
+    }
+
+    clearMarks(id: string): void {
+        this.changeMarks(id, () => []);
     }
 
     hover(element: Element | null): void {
@@ -391,6 +436,8 @@ export class Controller {
             kind: 'page',
             name: '',
             focus: viewFocus(),
+            context: contextOf(this.options.context),
+            marks: [],
         };
 
         this.change({ captures: [...this.draft.captures, capture] });
@@ -515,6 +562,7 @@ export class Controller {
 
         this.flush();
         this.panel = false;
+        this.annotating = null;
         this.confirming = false;
         this.focus = null;
         this.emit();
@@ -554,6 +602,12 @@ export class Controller {
     escape(ours: boolean, inBubble: boolean): boolean {
         if (this.drawing) {
             this.setDrawing(false);
+
+            return true;
+        }
+
+        if (this.annotating !== null && ours) {
+            this.setAnnotating(null);
 
             return true;
         }
@@ -727,18 +781,35 @@ export class Controller {
             return;
         }
 
+        this.annotating = null;
+
+        const screenshots = await Promise.all(
+            this.draft.captures.map((capture) =>
+                capture.screenshot && capture.marks.length > 0
+                    ? annotate(capture.screenshot, capture.marks, capture.focus, this.options.accent)
+                    : Promise.resolve(capture.screenshot),
+            ),
+        );
+
+        if (this.id !== id) {
+            this.sending = null;
+
+            return;
+        }
+
         const payload: FeedbackPayload = {
             description: this.draft.description,
             url: window.location.href,
             title: document.title,
             user,
-            captures: this.draft.captures.map(({ url, title, viewport, elements, note, screenshot }) => ({
+            captures: this.draft.captures.map(({ url, title, viewport, elements, note, context }, index) => ({
                 url,
                 title,
                 viewport,
                 elements,
                 note,
-                screenshot,
+                context,
+                screenshot: screenshots[index] ?? null,
             })),
             video: this.draft.video
                 ? {
@@ -834,6 +905,7 @@ export class Controller {
 
     /** Goes to a step of the wizard, with the focus in what can be written there. */
     private go(step: string): void {
+        this.annotating = null;
         this.step = step;
         this.focus = step === SEND_STEP ? 'remark' : step;
     }
@@ -892,6 +964,8 @@ export class Controller {
             kind: named.kind,
             name: named.text,
             focus: focusOf(elements),
+            context: contextOf(this.options.context),
+            marks: [],
         };
 
         this.live.set(id, elements);
@@ -943,6 +1017,15 @@ export class Controller {
         this.emit();
     }
 
+    private changeMarks(id: string, change: (marks: Mark[]) => Mark[]): void {
+        this.change({
+            captures: this.draft.captures.map((capture) =>
+                capture.id === id ? { ...capture, marks: change(capture.marks) } : capture,
+            ),
+        });
+        this.emit();
+    }
+
     private announce(id: string): void {
         this.announcement = format(this.messages.added, { number: this.numberOf(id) });
     }
@@ -958,7 +1041,7 @@ export class Controller {
         this.capturing.add(id);
         this.change({
             captures: this.draft.captures.map((capture) =>
-                capture.id === id ? { ...capture, screenshot: null, thumb: null } : capture,
+                capture.id === id ? { ...capture, screenshot: null, thumb: null, marks: [] } : capture,
             ),
         });
 
